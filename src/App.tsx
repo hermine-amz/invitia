@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { ArrowUpRight, CalendarDays, Check, Copy, Eye, LayoutDashboard, LogOut, MapPin, Plus, Users, X, Pencil, Send } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
@@ -10,6 +10,12 @@ type EventRow = {
   status: 'draft' | 'published' | 'archived'; cover_image_url: string | null
 }
 type GuestRow = { id: string; event_id: string; full_name: string; attendance: 'yes' | 'no' | 'maybe'; created_at: string }
+
+export type InvitationAttendance = 'yes' | 'no' | 'maybe'
+export type InvitationEvent = { id: string; title: string; hosts: string | null; event_date: string | null; venue_name: string | null; venue_address: string | null; maps_url: string | null; cover_image_url: string | null; settings: Record<string, unknown> | null }
+export type ClientInvitationProps = { event: InvitationEvent; onRSVP: (fullName: string, attendance: InvitationAttendance) => Promise<void>; sent: boolean; error: string }
+// Each folder in src/clients/<event-slug>/ can provide a fully bespoke public invitation page.
+const clientInvitationModules = import.meta.glob<{ default: React.ComponentType<ClientInvitationProps> }>('./clients/*/Invitation.tsx')
 
 function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -95,7 +101,6 @@ function Dashboard({ session }: { session: Session }) {
   const [selectedEvent, setSelectedEvent] = useState<EventRow | null>(null)
   const [toast, setToast] = useState('')
   const [error, setError] = useState('')
-  const [selectedEvent, setSelectedEvent] = useState('')
   const [saving, setSaving] = useState(false)
   const navigate = useNavigate()
   const refresh = async () => {
@@ -172,12 +177,14 @@ function Stat({icon,label,value,note}:{icon:React.ReactNode;label:string;value:s
 
 function InvitationPage() {
   const { slug } = useParams()
-  const [event, setEvent] = useState<any>(null)
+  const [event, setEvent] = useState<InvitationEvent | null>(null)
   const [loading, setLoading] = useState(true)
   const [sent, setSent] = useState(false)
   const [name, setName] = useState('')
   const [attendance, setAttendance] = useState<'yes'|'no'|'maybe'>('yes')
   const [error, setError] = useState('')
+  const pageModule = slug ? clientInvitationModules[`./clients/${slug}/Invitation.tsx`] : undefined
+  const CustomInvitation = useMemo(() => pageModule ? lazy(pageModule) : null, [pageModule])
   useEffect(() => {
     const load = async () => {
       if (!supabase || !slug) { setLoading(false); return }
@@ -186,15 +193,20 @@ function InvitationPage() {
     }
     load()
   }, [slug])
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); if (!supabase || !event) return
+  const submitRSVP = async (fullName: string, response: InvitationAttendance) => {
+    if (!supabase || !event) return
     setError('')
-    const { error } = await supabase.from('invitation_guests').insert({ event_id: event.id, full_name: name.trim(), attendance })
+    const { error } = await supabase.from('invitation_guests').insert({ event_id: event.id, full_name: fullName.trim(), attendance: response })
     if (error) setError('Votre réponse n’a pas pu être envoyée. Veuillez réessayer dans quelques instants.')
     else setSent(true)
   }
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await submitRSVP(name, attendance)
+  }
   if (loading) return <div className="auth-loading">Chargement de l’invitation…</div>
   if (!event) return <div className="auth-loading"><h2>Invitation introuvable</h2><p>Ce lien est incorrect ou l’invitation n’est pas encore publiée.</p></div>
+  if (CustomInvitation) return <Suspense fallback={<div className="auth-loading">Chargement de votre invitation…</div>}><CustomInvitation event={event} onRSVP={submitRSVP} sent={sent} error={error} /></Suspense>
   const date = event.event_date ? new Date(event.event_date) : null
   return <div className="invite-page"><div className="invite-cover" style={{backgroundImage:'linear-gradient(180deg, rgba(22,20,18,.05), rgba(22,20,18,.66)), url(' + (event.cover_image_url || '') + ')'}}><Link to="/" className="invite-brand">invitia<span>.</span></Link><div className="invite-hero"><span className="invite-kicker">UNE CÉLÉBRATION • UN MOMENT UNIQUE</span><h1>{event.title}</h1><p>{event.hosts || 'ont la joie de vous inviter à partager ce moment'}</p><div className="invite-date">{date ? date.toLocaleString('fr-FR', {dateStyle:'long', timeStyle:'short'}) : 'Date communiquée prochainement'}</div></div><a className="scroll-cue" href="#details">DÉCOUVRIR <span>↓</span></a></div><main className="invite-content" id="details"><div className="invite-intro"><span className="eyebrow">LE GRAND JOUR APPROCHE</span><h2>Votre présence rendra ce jour encore plus beau.</h2><p>Retrouvez ici les informations utiles et confirmez votre présence.</p></div><div className="details-grid"><div className="detail-card"><CalendarDays/><span>DATE & HEURE</span><strong>{date ? date.toLocaleDateString('fr-FR',{dateStyle:'long'}) : 'À préciser'}</strong><p>{date ? date.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : ''}</p></div><div className="detail-card"><MapPin/><span>LIEU DE LA CÉRÉMONIE</span><strong>{event.venue_name || 'Lieu à préciser'}</strong><p>{event.venue_address || ''}</p></div></div><section className="rsvp-card"><div><span className="eyebrow">RSVP • RÉPONSE SOUHAITÉE</span><h2>Pourrons-nous compter sur vous ?</h2><p>Merci de confirmer votre présence.</p></div>{sent ? <div className="success-message"><span><Check/></span><h3>Merci pour votre réponse !</h3><p>Votre confirmation a bien été prise en compte.</p></div> : <form onSubmit={submit}><label>Votre nom complet<input value={name} onChange={e=>setName(e.target.value)} placeholder="Prénom et nom" required maxLength={120}/></label><label>Votre réponse<select value={attendance} onChange={e=>setAttendance(e.target.value as typeof attendance)}><option value="yes">Oui, je serai présent(e)</option><option value="no">Désolé(e), je ne pourrai pas venir</option><option value="maybe">Je ne suis pas encore sûr(e)</option></select></label>{error && <p className="auth-error">{error}</p>}<button className="primary-button" type="submit">Envoyer ma réponse <ArrowUpRight size={16}/></button></form>}</section><footer className="invite-footer">Créé avec <strong>invitia.</strong> <span>Les beaux moments méritent une belle invitation.</span></footer></main></div>
 }
