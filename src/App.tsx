@@ -10,7 +10,8 @@ type EventRow = {
   venue_name: string | null; venue_address: string | null; slug: string
   status: 'draft' | 'published' | 'archived'; cover_image_url: string | null
 }
-type ClientOption = { id: string; full_name: string }\ntype GuestRow = { id: string; event_id: string; full_name: string; attendance: 'yes' | 'no' | 'maybe'; created_at: string }
+type ClientOption = { id: string; full_name: string }
+type GuestRow = { id: string; event_id: string; full_name: string; attendance: 'yes' | 'no' | 'maybe'; created_at: string }
 
 export type InvitationAttendance = 'yes' | 'no' | 'maybe'
 export type InvitationEvent = { id: string; title: string; hosts: string | null; event_date: string | null; venue_name: string | null; venue_address: string | null; maps_url: string | null; cover_image_url: string | null; gallery: unknown; schedule: unknown; design: Record<string, unknown> | null; settings: Record<string, unknown> | null }
@@ -96,7 +97,8 @@ function PasswordResetPage() {
 }
 
 function Dashboard({ session }: { session: Session }) {
-  const [events, setEvents] = useState<EventRow[]>([])\n  const [clients, setClients] = useState<ClientOption[]>([])
+  const [events, setEvents] = useState<EventRow[]>([])
+  const [clients, setClients] = useState<ClientOption[]>([])
   const [guests, setGuests] = useState<GuestRow[]>([])
   const [loading, setLoading] = useState(true)
   const [showCreate, setShowCreate] = useState(false)
