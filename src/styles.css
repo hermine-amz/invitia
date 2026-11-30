@@ -25,3 +25,13 @@
 .profile-copy{min-width:0;flex:1}
 .profile-copy small{display:block;max-width:145px;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:640px){.auth-card{padding:30px 23px}.auth-card h1{font-size:29px}.auth-screen{padding:16px}}
+
+.guest-responses ul{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.guest-responses li{display:flex;justify-content:space-between;gap:12px;padding-top:9px;border-top:1px solid rgba(100,85,65,.12);font-size:13px}
+.guest-responses li small{color:#82796d;white-space:nowrap}
+.event-editor{max-height:90vh;overflow:auto}
+.event-editor label{display:grid;gap:7px;margin:13px 0;font-size:13px;font-weight:600;color:#514b43}
+.event-editor input{width:100%;min-height:44px;padding:0 12px;border:1px solid #e4ded5;border-radius:8px;font:inherit}
+.event-editor input:focus{outline:2px solid rgba(168,139,107,.25);border-color:#a88b6b}
+.event-actions{flex-wrap:wrap}
+@media(max-width:640px){.event-actions{gap:10px}.event-actions button,.event-actions a{font-size:11px}}
