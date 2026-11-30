@@ -67,3 +67,15 @@
 .danger-button{margin-right:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid #efd8d4;background:#fff8f7;color:#a34e43;border-radius:8px;padding:10px 12px;font-size:11px;font-weight:600}
 @media(max-width:850px){.client-grid{grid-template-columns:1fr}}
 @media(max-width:640px){.client-toolbar{align-items:flex-start;flex-direction:column}.client-search{width:100%}.client-card-top{flex-wrap:wrap}.client-edit{margin-left:auto}.client-finance-fields{grid-template-columns:1fr}.client-editor{padding:22px}.client-finance strong{font-size:10px}}
+
+.client-order-count{font-size:11px;color:#8c8175;margin:15px 0 0;padding-top:12px;border-top:1px solid #f0ece6}
+.orders-in-client{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+.orders-in-client .section-heading{align-items:center;gap:10px}
+.orders-in-client .section-heading h2{font-size:20px}
+.orders-in-client .section-heading p{font-size:10px}
+.client-order-list{display:grid;gap:9px}
+.client-order-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.client-order-item strong,.client-order-item small{display:block}
+.client-order-item strong{font-size:12px}
+.client-order-item small{font-size:10px;color:var(--muted);margin-top:5px;line-height:1.5}
+.order-modal-layer{z-index:25}
