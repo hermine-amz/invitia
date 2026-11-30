@@ -107,8 +107,10 @@ function Dashboard({ session }: { session: Session }) {
     if (!supabase) return
     setLoading(true); setError('')
     const { data, error } = await supabase.from('invitation_events').select('id,title,event_type,hosts,event_date,venue_name,venue_address,slug,status,cover_image_url').order('created_at', { ascending: false })
-    if (error) setError('Impossible de charger les événements. Vérifiez la migration SQL et les droits du compte.')
-    else setEvents((data || []) as EventRow[])
+    if (error) {
+      console.error('[Invitia] Erreur de chargement Supabase:', error)
+      setError(`Chargement Supabase : ${error.message} (code ${error.code || 'inconnu'})`)
+    } else setEvents((data || []) as EventRow[])
     setLoading(false)
   }
   useEffect(() => { refresh() }, [])
@@ -126,10 +128,26 @@ function Dashboard({ session }: { session: Session }) {
     const title = String(data.get('title') || '').trim()
     const slug = title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
     setSaving(true); setError('')
-    const { error } = await supabase.from('invitation_events').insert({ owner_id: session.user.id, title, event_type: String(data.get('type')), slug, status: 'draft' })
-    setSaving(false)
-    if (error) { setError(error.code === '23505' ? 'Ce lien existe déjà. Modifiez légèrement le nom de l’événement.' : 'Création impossible. Vérifiez la configuration de la base de données.'); return }
-    setShowCreate(false); setToast('Événement enregistré'); window.setTimeout(() => setToast(''), 2500); refresh()
+    try {
+      const { error } = await supabase.from('invitation_events').insert({ owner_id: session.user.id, title, event_type: String(data.get('type')), slug, status: 'draft' })
+      if (error) {
+        console.error('[Invitia] Erreur de création Supabase:', error)
+        setError(error.code === '23505'
+          ? 'Ce lien existe déjà. Modifiez légèrement le nom de l’événement.'
+          : `Enregistrement Supabase : ${error.message} (code ${error.code || 'inconnu'}).`)
+        setSaving(false)
+        return
+      }
+      setShowCreate(false)
+      setToast('Événement enregistré dans Supabase')
+      window.setTimeout(() => setToast(''), 2500)
+      await refresh()
+    } catch (err) {
+      console.error('[Invitia] Erreur inattendue lors de la création:', err)
+      setError(err instanceof Error ? `Connexion Supabase : ${err.message}` : 'Une erreur inattendue empêche la sauvegarde.')
+    } finally {
+      setSaving(false)
+    }
   }
   const updateEvent = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault(); if (!supabase || !selectedEvent) return
