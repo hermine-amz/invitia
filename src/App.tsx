@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-rou
 import { ArrowUpRight, CalendarDays, Check, Copy, Eye, LayoutDashboard, LogOut, MapPin, Plus, Users, X, Pencil, Send } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
+import ClientsPage from './ClientsPage'
 
 type EventRow = {
   id: string; title: string; event_type: string; hosts: string | null; event_date: string | null
@@ -31,6 +32,7 @@ function App() {
     <Route path="/i/:slug" element={<InvitationPage />} />
     <Route path="/login" element={session ? <Navigate to="/" replace /> : <LoginPage />} />
     <Route path="/reset-password" element={session ? <PasswordResetPage /> : <Navigate to="/login" replace />} />
+    <Route path="/clients" element={session ? <ClientsPage session={session} /> : <Navigate to="/login" replace />} />
     <Route path="*" element={session ? <Dashboard session={session} /> : <Navigate to="/login" replace />} />
   </Routes>
 }
@@ -178,7 +180,7 @@ function Dashboard({ session }: { session: Session }) {
   const signOut = async () => { await supabase?.auth.signOut(); navigate('/login') }
   const published = events.filter(e => e.status === 'published').length
   return <div className="app-shell">
-    <aside className="sidebar"><Link to="/" className="brand"><span className="brand-mark">i.</span><span>invitia</span></Link><div className="workspace-label">ESPACE DE TRAVAIL</div><nav><a className="nav-link active" href="#events"><LayoutDashboard size={18}/> Vue d’ensemble</a><a className="nav-link" href="#events"><CalendarDays size={18}/> Mes événements</a><a className="nav-link" href="#guests"><Users size={18}/> Invités & réponses</a></nav><div className="sidebar-bottom"><div className="profile"><div className="avatar">{(session.user.email || 'A').slice(0,1).toUpperCase()}</div><div className="profile-copy"><strong>Administratrice</strong><small>{session.user.email}</small></div><button className="icon-button" title="Se déconnecter" onClick={signOut}><LogOut size={17}/></button></div></div></aside>
+    <aside className="sidebar"><Link to="/" className="brand"><span className="brand-mark">i.</span><span>invitia</span></Link><div className="workspace-label">ESPACE DE TRAVAIL</div><nav><a className="nav-link active" href="#events"><LayoutDashboard size={18}/> Vue d’ensemble</a><a className="nav-link" href="#events"><CalendarDays size={18}/> Mes événements</a><Link className="nav-link" to="/clients"><Users size={18}/> Mes clients</Link><a className="nav-link" href="#guests"><Users size={18}/> Invités & réponses</a></nav><div className="sidebar-bottom"><div className="profile"><div className="avatar">{(session.user.email || 'A').slice(0,1).toUpperCase()}</div><div className="profile-copy"><strong>Administratrice</strong><small>{session.user.email}</small></div><button className="icon-button" title="Se déconnecter" onClick={signOut}><LogOut size={17}/></button></div></div></aside>
     <main className="main-area"><header className="topbar"><div className="breadcrumb">Espace de travail <span>/</span> <strong>Vue d’ensemble</strong></div><div className="topbar-right"><span className="status-dot"/><span className="topbar-status">Espace privé</span></div></header>
     <div className="content"><section className="welcome-row"><div><div className="eyebrow">VOTRE ESPACE INVITIA</div><h1>Bonjour, bienvenue sur Invitia.</h1><p className="muted">Tous vos événements et vos invités, au même endroit.</p></div><button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/> Créer une invitation</button></section>
     <section className="stats-grid"><Stat icon={<CalendarDays/>} label="Événements" value={String(events.length).padStart(2,'0')} note="Enregistrés dans votre espace"/><Stat icon={<Eye/>} label="Invitations publiées" value={String(published).padStart(2,'0')} note="Visibles par vos invités"/><Stat icon={<Users/>} label="Invités enregistrés" value={String(guests.length).padStart(2,'0')} note="Réponses reçues"/></section>
