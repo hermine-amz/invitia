@@ -34,6 +34,7 @@ function App() {
     <Route path="/i/:slug" element={<InvitationPage />} />
     <Route path="/login" element={session ? <Navigate to="/" replace /> : <LoginPage />} />
     <Route path="/reset-password" element={session ? <PasswordResetPage /> : <Navigate to="/login" replace />} />
+    <Route path="/clients/:clientId" element={session ? <ClientsPage session={session} /> : <Navigate to="/login" replace />} />
     <Route path="/clients" element={session ? <ClientsPage session={session} /> : <Navigate to="/login" replace />} />
     <Route path="*" element={session ? <Dashboard session={session} /> : <Navigate to="/login" replace />} />
   </Routes>
