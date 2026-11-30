@@ -186,3 +186,35 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#b49a7e!import
 .guest-table td .guest-message{max-width:240px;line-height:1.5;font-style:italic}
 @media(max-width:850px){.guest-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-lower{grid-template-columns:1fr}.guest-toolbar{grid-template-columns:1fr 1fr}.guest-search{grid-column:1/-1}}
 @media(max-width:640px){.guest-summary{gap:9px}.guest-summary>div{padding:14px}.guest-summary strong{font-size:25px}.guest-management{padding:16px}.guest-toolbar{grid-template-columns:1fr}.guest-search{grid-column:auto}.overview-note{align-items:flex-start;flex-wrap:wrap}.overview-note .secondary-button{width:100%}}
+
+
+/* Event detail refinement: intentional spacing, safe text wrapping, clear actions */
+.event-detail-page{min-width:0}
+.back-link{display:inline-flex;align-items:center;gap:10px;margin:0 0 22px;padding:10px 15px;border:1px solid rgba(139,107,82,.2);border-radius:999px;background:rgba(255,255,255,.78);color:#6f543e;font-size:12px;font-weight:650;letter-spacing:.1px;box-shadow:0 5px 16px rgba(69,53,36,.06);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:all .2s ease}
+.back-link svg{transition:transform .2s ease}
+.back-link:hover{background:#fff;border-color:rgba(139,107,82,.42);color:#4f3b2b;box-shadow:0 8px 22px rgba(69,53,36,.1);transform:translateY(-1px)}
+.back-link:hover svg{transform:translateX(-3px)}
+.event-detail-hero,.event-detail-heading,.event-detail-columns,.client-detail-card,.event-rsvp-section,.event-related-client,.event-related-order{min-width:0}
+.event-detail-heading h1{overflow-wrap:anywhere;word-break:normal}
+.event-detail-heading>.muted{overflow-wrap:anywhere;line-height:1.65}
+.event-detail-stats>div{min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;min-height:94px}
+.event-detail-stats strong{line-height:1.4;overflow-wrap:anywhere;word-break:break-word}
+.event-detail-stats span{line-height:1.5;overflow-wrap:anywhere}
+.client-detail-card{min-width:0;overflow:hidden;padding:22px;border:1px solid rgba(255,255,255,.88);border-radius:16px;background:rgba(255,255,255,.74);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);box-shadow:0 12px 32px rgba(69,53,36,.06)}
+.client-detail-card .section-heading{min-width:0;gap:12px;flex-wrap:wrap}
+.client-detail-card .section-heading>div{min-width:0}
+.client-detail-card .section-heading h2{line-height:1.3;overflow-wrap:anywhere}
+.client-detail-card .section-heading p{line-height:1.55;overflow-wrap:anywhere}
+.event-facts>div{display:grid;grid-template-columns:minmax(92px,.38fr) minmax(0,1fr);gap:12px;align-items:start}
+.event-facts dt,.event-facts dd{min-width:0;line-height:1.55;overflow-wrap:anywhere;word-break:break-word}
+.event-related-client strong,.event-related-order strong,.event-related-client span,.event-related-order span,.event-related-order p{min-width:0;overflow-wrap:anywhere;line-height:1.6}
+.event-related-order{border-top:1px solid rgba(120,99,76,.12);margin-top:8px;padding-top:16px}
+.event-rsvp-list article{min-width:0}
+.event-rsvp-list article>div{min-width:0;flex:1}
+.event-rsvp-list strong,.event-rsvp-list small,.event-rsvp-list p{overflow-wrap:anywhere;line-height:1.55}
+.event-rsvp-list .pill{flex:none}
+.confirm-modal .danger-button,.modal .danger-button,.danger-button.primary-button{background:#a94f45!important;background-image:none!important;border:1px solid #98443b!important;color:#fff!important;box-shadow:0 5px 14px rgba(169,79,69,.18)!important}
+.confirm-modal .danger-button:hover,.modal .danger-button:hover,.danger-button.primary-button:hover{background:#913e36!important;color:#fff!important;border-color:#85372f!important}
+.confirm-modal .secondary-button{background:#fff!important;color:#55483c!important;border:1px solid #e7ded4!important}
+@media(max-width:800px){.event-detail-page{padding-top:28px}.event-detail-stats>div{min-height:88px}}
+@media(max-width:640px){.back-link{margin-bottom:16px}.client-detail-card{padding:17px}.event-facts>div{grid-template-columns:1fr;gap:4px}.event-detail-heading h1{font-size:clamp(28px,9vw,40px)}}
