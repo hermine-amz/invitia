@@ -1,57 +1,121 @@
-import { useMemo, useState } from 'react'
-import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom'
-import { ArrowUpRight, CalendarDays, Check, ChevronDown, Copy, ExternalLink, Eye, Gift, ImagePlus, LayoutDashboard, Link2, MapPin, Menu, MessageCircle, Plus, Settings2, Sparkles, Users, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { ArrowUpRight, CalendarDays, Check, Copy, Eye, LayoutDashboard, LogOut, MapPin, Plus, Users, X } from 'lucide-react'
+import type { Session } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 
-type EventItem = { id: string; title: string; type: string; date: string; place: string; slug: string; status: 'Publié' | 'Brouillon'; guests: number; image: string }
-const initialEvents: EventItem[] = [
-  { id: '1', title: 'Mariage de Sarah & Paul', type: 'Mariage', date: '20 décembre 2026', place: 'Cotonou, Bénin', slug: 'sarah-paul', status: 'Publié', guests: 86, image: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=900&q=85' },
-  { id: '2', title: 'Anniversaire de Grâce', type: 'Anniversaire', date: '08 janvier 2027', place: 'Porto-Novo, Bénin', slug: 'grace-anniversaire', status: 'Brouillon', guests: 0, image: 'https://images.unsplash.com/photo-1530103862676-de8c9debadge?w=900&q=85' },
-]
-const sample = { title: 'Sarah & Paul', subtitle: 'ont la joie de vous inviter à célébrer leur union', date: '20 décembre 2026', time: '15h00', place: 'Le Jardin d’Éden, Cotonou', address: 'Route des pêches, Cotonou — Bénin', image: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=1800&q=90' }
+type EventRow = {
+  id: string; title: string; event_type: string; event_date: string | null
+  venue_name: string | null; venue_address: string | null; slug: string
+  status: 'draft' | 'published' | 'archived'; cover_image_url: string | null
+}
+type GuestRow = { id: string; full_name: string; attendance: 'yes' | 'no' | 'maybe'; created_at: string }
 
 function App() {
-  return <Routes><Route path="/i/:slug" element={<InvitationPage />} /><Route path="*" element={<Dashboard />} /></Routes>
+  const [session, setSession] = useState<Session | null>(null)
+  const [checking, setChecking] = useState(true)
+  useEffect(() => {
+    if (!supabase) { setChecking(false); return }
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setChecking(false) })
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
+    return () => subscription.unsubscribe()
+  }, [])
+  if (checking) return <div className="auth-loading">Chargement de votre espace sécurisé…</div>
+  return <Routes>
+    <Route path="/i/:slug" element={<InvitationPage />} />
+    <Route path="/login" element={session ? <Navigate to="/" replace /> : <LoginPage />} />
+    <Route path="*" element={session ? <Dashboard session={session} /> : <Navigate to="/login" replace />} />
+  </Routes>
 }
 
-function Dashboard() {
-  const [events, setEvents] = useState(initialEvents)
-  const [showCreate, setShowCreate] = useState(false)
-  const [mobileNav, setMobileNav] = useState(false)
-  const [toast, setToast] = useState('')
+function LoginPage() {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [resetMode, setResetMode] = useState(false)
   const navigate = useNavigate()
-  const published = events.filter(e => e.status === 'Publié').length
-  const totalGuests = events.reduce((n, e) => n + e.guests, 0)
-  const copyLink = (slug: string) => { navigator.clipboard?.writeText(location.origin + '/i/' + slug); setToast('Lien copié !'); setTimeout(() => setToast(''), 2200) }
-  const createEvent = (form: HTMLFormElement) => {
-    const data = new FormData(form)
-    const title = String(data.get('title') || '').trim()
-    if (!title) return
-    const slug = title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
-    const item: EventItem = { id: crypto.randomUUID(), title, type: String(data.get('type')), date: 'Date à définir', place: 'Lieu à définir', slug, status: 'Brouillon', guests: 0, image: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=900&q=85' }
-    setEvents(prev => [item, ...prev]); setShowCreate(false); setToast('Événement créé en mode aperçu'); setTimeout(() => setToast(''), 2600)
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!supabase) return
+    setBusy(true); setError(''); setNotice('')
+    if (resetMode) {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/login' })
+      if (error) setError(error.message); else setNotice('Si cette adresse possède un compte, un lien de réinitialisation lui sera envoyé.')
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      if (error) setError('Adresse e-mail ou mot de passe incorrect.'); else navigate('/')
+    }
+    setBusy(false)
   }
+  return <div className="auth-screen"><div className="auth-card">
+    <Link to="/" className="brand auth-brand"><span className="brand-mark">i.</span><span>invitia</span></Link>
+    <span className="eyebrow">ESPACE ADMINISTRATEUR</span>
+    <h1>{resetMode ? 'Réinitialiser le mot de passe' : 'Ravie de vous revoir.'}</h1>
+    <p className="muted">{resetMode ? 'Recevez un lien sécurisé par e-mail.' : 'Connectez-vous pour gérer vos événements et vos invités.'}</p>
+    {!isSupabaseConfigured ? <div className="auth-alert">La connexion à Supabase n’est pas encore configurée. Ajoutez les variables d’environnement pour activer votre espace privé.</div> : <form onSubmit={submit}>
+      <label>Adresse e-mail<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="vous@exemple.com" autoComplete="username" required /></label>
+      {!resetMode && <label>Mot de passe<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Votre mot de passe" autoComplete="current-password" required minLength={8}/></label>}
+      {error && <p className="auth-error" role="alert">{error}</p>}{notice && <p className="auth-notice" role="status">{notice}</p>}
+      <button className="primary-button auth-submit" disabled={busy}>{busy ? 'Veuillez patienter…' : resetMode ? 'Envoyer le lien' : 'Se connecter'} <ArrowUpRight size={16}/></button>
+      <button type="button" className="auth-link" onClick={() => {setResetMode(!resetMode);setError('');setNotice('')}}>{resetMode ? 'Retour à la connexion' : 'Mot de passe oublié ?'}</button>
+    </form>}
+    <p className="auth-foot">Accès privé · Les comptes sont créés par l’administratrice.</p>
+  </div></div>
+}
+
+function Dashboard({ session }: { session: Session }) {
+  const [events, setEvents] = useState<EventRow[]>([])
+  const [guests, setGuests] = useState<GuestRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showCreate, setShowCreate] = useState(false)
+  const [toast, setToast] = useState('')
+  const [error, setError] = useState('')
+  const [selectedEvent, setSelectedEvent] = useState('')
+  const [saving, setSaving] = useState(false)
+  const navigate = useNavigate()
+  const refresh = async () => {
+    if (!supabase) return
+    setLoading(true); setError('')
+    const { data, error } = await supabase.from('invitation_events').select('id,title,event_type,event_date,venue_name,venue_address,slug,status,cover_image_url').order('created_at', { ascending: false })
+    if (error) setError('Impossible de charger les événements. Vérifiez la migration SQL et les droits du compte.')
+    else setEvents((data || []) as EventRow[])
+    setLoading(false)
+  }
+  useEffect(() => { refresh() }, [])
+  useEffect(() => {
+    if (!supabase || !events.length) { setGuests([]); return }
+    const load = async () => {
+      const { data } = await supabase!.from('invitation_guests').select('id,full_name,attendance,created_at,event_id').in('event_id', events.map(e => e.id)).order('created_at', { ascending: false }).limit(100)
+      setGuests((data || []) as GuestRow[])
+    }
+    load()
+  }, [events])
+  const createEvent = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault(); if (!supabase) return
+    const data = new FormData(e.currentTarget)
+    const title = String(data.get('title') || '').trim()
+    const slug = title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+    setSaving(true); setError('')
+    const { error } = await supabase.from('invitation_events').insert({ owner_id: session.user.id, title, event_type: String(data.get('type')), slug, status: 'draft' })
+    setSaving(false)
+    if (error) { setError(error.code === '23505' ? 'Ce lien existe déjà. Modifiez légèrement le nom de l’événement.' : 'Création impossible. Vérifiez la configuration de la base de données.'); return }
+    setShowCreate(false); setToast('Événement enregistré'); window.setTimeout(() => setToast(''), 2500); refresh()
+  }
+  const copyLink = async (slug: string) => { await navigator.clipboard.writeText(location.origin + '/i/' + slug); setToast('Lien copié'); window.setTimeout(() => setToast(''), 2200) }
+  const signOut = async () => { await supabase?.auth.signOut(); navigate('/login') }
+  const published = events.filter(e => e.status === 'published').length
   return <div className="app-shell">
-    <aside className={'sidebar ' + (mobileNav ? 'sidebar-open' : '')}>
-      <Link to="/" className="brand"><span className="brand-mark">i.</span><span>invitia</span></Link>
-      <div className="workspace-label">ESPACE DE TRAVAIL</div>
-      <nav><a className="nav-link active" href="#events" onClick={() => setMobileNav(false)}><LayoutDashboard size={18}/> Vue d’ensemble</a><a className="nav-link" href="#events"><CalendarDays size={18}/> Mes événements</a><a className="nav-link" href="#guests"><Users size={18}/> Invités & réponses</a></nav>
-      <div className="sidebar-bottom"><div className="help-card"><span className="help-icon"><Sparkles size={17}/></span><strong>Un événement à préparer ?</strong><p>Créez une invitation qui donne envie de venir.</p><button onClick={() => setShowCreate(true)}>Créer une invitation <ArrowUpRight size={15}/></button></div><div className="profile"><div className="avatar">H</div><div><strong>Mon espace</strong><small>Administrateur</small></div><ChevronDown size={16}/></div></div>
-    </aside>
-    {mobileNav && <button className="mobile-scrim" aria-label="Fermer le menu" onClick={() => setMobileNav(false)} />}
-    <main className="main-area">
-      <header className="topbar"><button className="icon-button mobile-menu" onClick={() => setMobileNav(!mobileNav)}><Menu/></button><div className="breadcrumb">Espace de travail <span>/</span> <strong>Vue d’ensemble</strong></div><div className="topbar-right"><span className="status-dot"/> <span className="topbar-status">Votre espace est prêt</span><div className="avatar small">H</div></div></header>
-      <div className="content">
-        <section className="welcome-row"><div><div className="eyebrow">DIMANCHE 30 NOVEMBRE 2026</div><h1>Bonjour, bienvenue sur Invitia.</h1><p className="muted">Tous vos événements et vos invités, au même endroit.</p></div><button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/> Créer une invitation</button></section>
-        <section className="stats-grid"><Stat icon={<CalendarDays/>} label="Événements" value={String(events.length).padStart(2,'0')} note="Au total"/><Stat icon={<Eye/>} label="Invitations publiées" value={String(published).padStart(2,'0')} note="Visibles par vos invités"/><Stat icon={<Users/>} label="Invités enregistrés" value={String(totalGuests).padStart(2,'0')} note="Réponses reçues"/></section>
-        <section className="events-section" id="events"><div className="section-heading"><div><h2>Vos événements</h2><p>Retrouvez et gérez toutes vos invitations.</p></div><button className="secondary-button" onClick={() => setShowCreate(true)}><Plus size={16}/> Nouvel événement</button></div>
-          <div className="event-list">{events.map(e => <article className="event-card" key={e.id}><img src={e.image} alt="" className="event-thumb"/><div className="event-info"><div className="event-title-line"><h3>{e.title}</h3><span className={'pill ' + (e.status === 'Publié' ? 'pill-live' : 'pill-draft')}><i/>{e.status}</span></div><div className="event-meta"><span><CalendarDays size={14}/>{e.date}</span><span><MapPin size={14}/>{e.place}</span><span><Users size={14}/>{e.guests} invités</span></div><div className="event-actions"><button onClick={() => copyLink(e.slug)}><Copy size={14}/> Copier le lien</button><Link to={'/i/' + e.slug}><Eye size={14}/> Aperçu <ExternalLink size={13}/></Link></div></div><button className="more-button" title="Options"><Settings2 size={18}/></button></article>)}</div>
-        </section>
-        <section className="bottom-grid" id="guests"><div className="tip-panel"><div className="tip-icon"><Gift size={20}/></div><div><strong>Une invitation, bien plus qu’un simple lien.</strong><p>Ajoutez votre programme, vos photos et un formulaire RSVP pour faciliter l’organisation.</p></div><ArrowUpRight size={18}/></div><div className="setup-panel"><div className="setup-title"><span>CONFIGURATION</span><span className="setup-count">{isSupabaseConfigured ? '1/2' : '0/2'}</span></div><div className="setup-track"><i style={{width: isSupabaseConfigured ? '50%' : '0%'}}/></div><p>{isSupabaseConfigured ? 'Connexion Supabase détectée.' : 'Connectez votre base de données pour enregistrer les réponses RSVP.'}</p><span className="setup-link">{isSupabaseConfigured ? 'Base configurée' : 'À faire : configurer Supabase'}</span></div></section>
-        <footer className="footer">© 2026 Invitia <span>Fait pour célébrer les beaux moments.</span></footer>
-      </div>
-    </main>
-    {showCreate && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setShowCreate(false) }}><form className="modal" onSubmit={e => {e.preventDefault(); createEvent(e.currentTarget)}}><div className="modal-head"><div><span className="eyebrow">NOUVEL ÉVÉNEMENT</span><h2>Commençons par l’essentiel.</h2></div><button type="button" className="icon-button" onClick={() => setShowCreate(false)}><X/></button></div><label>Nom de l’événement<input name="title" placeholder="Ex. Mariage de Sarah & Paul" required autoFocus/></label><label>Type d’événement<select name="type"><option>Mariage</option><option>Anniversaire</option><option>Baptême</option><option>Fiançailles</option><option>Événement professionnel</option><option>Autre</option></select></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowCreate(false)}>Annuler</button><button className="primary-button" type="submit">Créer l’événement <ArrowUpRight size={16}/></button></div><p className="form-note">Vous pourrez ajouter la date, le lieu et le design ensuite.</p></form></div>}
+    <aside className="sidebar"><Link to="/" className="brand"><span className="brand-mark">i.</span><span>invitia</span></Link><div className="workspace-label">ESPACE DE TRAVAIL</div><nav><a className="nav-link active" href="#events"><LayoutDashboard size={18}/> Vue d’ensemble</a><a className="nav-link" href="#events"><CalendarDays size={18}/> Mes événements</a><a className="nav-link" href="#guests"><Users size={18}/> Invités & réponses</a></nav><div className="sidebar-bottom"><div className="profile"><div className="avatar">{(session.user.email || 'A').slice(0,1).toUpperCase()}</div><div className="profile-copy"><strong>Administratrice</strong><small>{session.user.email}</small></div><button className="icon-button" title="Se déconnecter" onClick={signOut}><LogOut size={17}/></button></div></div></aside>
+    <main className="main-area"><header className="topbar"><div className="breadcrumb">Espace de travail <span>/</span> <strong>Vue d’ensemble</strong></div><div className="topbar-right"><span className="status-dot"/><span className="topbar-status">Espace privé</span></div></header>
+    <div className="content"><section className="welcome-row"><div><div className="eyebrow">VOTRE ESPACE INVITIA</div><h1>Bonjour, bienvenue sur Invitia.</h1><p className="muted">Tous vos événements et vos invités, au même endroit.</p></div><button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/> Créer une invitation</button></section>
+    <section className="stats-grid"><Stat icon={<CalendarDays/>} label="Événements" value={String(events.length).padStart(2,'0')} note="Enregistrés dans votre espace"/><Stat icon={<Eye/>} label="Invitations publiées" value={String(published).padStart(2,'0')} note="Visibles par vos invités"/><Stat icon={<Users/>} label="Invités enregistrés" value={String(guests.length).padStart(2,'0')} note="Réponses reçues"/></section>
+    <section className="events-section" id="events"><div className="section-heading"><div><h2>Vos événements</h2><p>Retrouvez et gérez toutes vos invitations.</p></div><button className="secondary-button" onClick={() => setShowCreate(true)}><Plus size={16}/> Nouvel événement</button></div>
+    {error && <p className="auth-error" role="alert">{error}</p>}{loading ? <p className="muted">Chargement de vos événements…</p> : events.length === 0 ? <div className="empty-state"><CalendarDays size={28}/><h3>Votre espace est prêt.</h3><p>Créez votre premier événement pour commencer.</p><button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={16}/> Créer un événement</button></div> : <div className="event-list">{events.map(e => <article className="event-card" key={e.id}><div className="event-thumb event-placeholder"><CalendarDays size={24}/></div><div className="event-info"><div className="event-title-line"><h3>{e.title}</h3><span className={'pill ' + (e.status === 'published' ? 'pill-live' : 'pill-draft')}><i/>{e.status === 'published' ? 'Publié' : e.status === 'draft' ? 'Brouillon' : 'Archivé'}</span></div><div className="event-meta"><span><CalendarDays size={14}/>{e.event_date ? new Date(e.event_date).toLocaleDateString('fr-FR') : 'Date à définir'}</span><span><MapPin size={14}/>{e.venue_name || 'Lieu à définir'}</span></div><div className="event-actions"><button onClick={() => copyLink(e.slug)}><Copy size={14}/> Copier le lien</button><Link to={'/i/' + e.slug}><Eye size={14}/> Aperçu</Link></div></div></article>)}</div>}</section>
+    <section className="bottom-grid" id="guests"><div className="tip-panel"><div><strong>Vos réponses RSVP</strong><p>Les réponses des invités sont privées et accessibles uniquement depuis votre compte administrateur.</p></div></div><div className="setup-panel"><div className="setup-title"><span>COMPTE CONNECTÉ</span><span className="setup-count">SÉCURISÉ</span></div><div className="setup-track"><i style={{width:'100%'}}/></div><p>{session.user.email}</p><button className="auth-link" onClick={signOut}>Se déconnecter</button></div></section>
+    <footer className="footer">© 2026 Invitia <span>Fait pour célébrer les beaux moments.</span></footer></div></main>
+    {showCreate && <div className="modal-backdrop" onMouseDown={e => {if(e.target === e.currentTarget) setShowCreate(false)}}><form className="modal" onSubmit={createEvent}><div className="modal-head"><div><span className="eyebrow">NOUVEL ÉVÉNEMENT</span><h2>Commençons par l’essentiel.</h2></div><button type="button" className="icon-button" onClick={() => setShowCreate(false)}><X/></button></div><label>Nom de l’événement<input name="title" placeholder="Ex. Mariage de Sarah & Paul" required autoFocus maxLength={120}/></label><label>Type d’événement<select name="type"><option>Mariage</option><option>Anniversaire</option><option>Baptême</option><option>Fiançailles</option><option>Événement professionnel</option><option>Autre</option></select></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowCreate(false)}>Annuler</button><button className="primary-button" type="submit" disabled={saving}>{saving ? 'Enregistrement…' : 'Créer l’événement'} <ArrowUpRight size={16}/></button></div></form></div>}
     {toast && <div className="toast"><Check size={16}/>{toast}</div>}
   </div>
 }
@@ -59,19 +123,30 @@ function Stat({icon,label,value,note}:{icon:React.ReactNode;label:string;value:s
 
 function InvitationPage() {
   const { slug } = useParams()
+  const [event, setEvent] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
   const [sent, setSent] = useState(false)
   const [name, setName] = useState('')
-  const [attendance, setAttendance] = useState('yes')
-  const event = useMemo(() => slug === 'sarah-paul' ? sample : { ...sample, title: slug?.replace(/-/g, ' ') || 'Votre événement' }, [slug])
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (supabase) {
-      const { error } = await supabase.from('invitation_guests').insert({ event_id: '00000000-0000-0000-0000-000000000001', full_name: name, attendance })
-      if (error) { alert('Le formulaire sera disponible après la configuration de votre événement.'); return }
+  const [attendance, setAttendance] = useState<'yes'|'no'|'maybe'>('yes')
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const load = async () => {
+      if (!supabase || !slug) { setLoading(false); return }
+      const { data } = await supabase.from('invitation_events').select('id,title,hosts,event_date,venue_name,venue_address,maps_url,cover_image_url,settings').eq('slug', slug).eq('status','published').maybeSingle()
+      setEvent(data); setLoading(false)
     }
-    setSent(true)
+    load()
+  }, [slug])
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); if (!supabase || !event) return
+    setError('')
+    const { error } = await supabase.from('invitation_guests').insert({ event_id: event.id, full_name: name.trim(), attendance })
+    if (error) setError('Votre réponse n’a pas pu être envoyée. Veuillez réessayer dans quelques instants.')
+    else setSent(true)
   }
-  return <div className="invite-page"><div className="invite-cover" style={{backgroundImage: 'linear-gradient(180deg, rgba(22,20,18,.05), rgba(22,20,18,.66)), url(' + event.image + ')'}}><Link to="/" className="invite-brand">invitia<span>.</span></Link><div className="invite-hero"><span className="invite-kicker">UNE CÉLÉBRATION • UN MOMENT UNIQUE</span><h1>{event.title}</h1><p>{event.subtitle}</p><div className="invite-date">{event.date}</div></div><a className="scroll-cue" href="#details">DÉCOUVRIR <span>↓</span></a></div><main className="invite-content" id="details"><div className="invite-intro"><span className="eyebrow">LE GRAND JOUR APPROCHE</span><h2>Votre présence rendra ce jour encore plus beau.</h2><p>Nous serions heureux de partager ce moment avec vous. Retrouvez ici toutes les informations utiles et confirmez votre présence.</p></div><div className="details-grid"><div className="detail-card"><CalendarDays/><span>DATE & HEURE</span><strong>{event.date}</strong><p>{event.time}</p></div><div className="detail-card"><MapPin/><span>LIEU DE LA CÉRÉMONIE</span><strong>{event.place}</strong><p>{event.address}</p></div></div><section className="rsvp-card"><div><span className="eyebrow">RSVP • RÉPONSE SOUHAITÉE</span><h2>Pourrons-nous compter sur vous ?</h2><p>Merci de confirmer votre présence avant le 10 décembre.</p></div>{sent ? <div className="success-message"><span><Check/></span><h3>Merci pour votre réponse !</h3><p>Votre confirmation a bien été prise en compte.</p></div> : <form onSubmit={submit}><label>Votre nom complet<input value={name} onChange={e => setName(e.target.value)} placeholder="Prénom et nom" required/></label><label>Votre réponse<select value={attendance} onChange={e => setAttendance(e.target.value)}><option value="yes">Oui, je serai présent(e)</option><option value="no">Désolé(e), je ne pourrai pas venir</option><option value="maybe">Je ne suis pas encore sûr(e)</option></select></label><button className="primary-button" type="submit">Envoyer ma réponse <ArrowUpRight size={16}/></button></form>}</section><footer className="invite-footer">Créé avec <strong>invitia.</strong> <span>Les beaux moments méritent une belle invitation.</span></footer></main></div>
+  if (loading) return <div className="auth-loading">Chargement de l’invitation…</div>
+  if (!event) return <div className="auth-loading"><h2>Invitation introuvable</h2><p>Ce lien est incorrect ou l’invitation n’est pas encore publiée.</p></div>
+  const date = event.event_date ? new Date(event.event_date) : null
+  return <div className="invite-page"><div className="invite-cover" style={{backgroundImage:'linear-gradient(180deg, rgba(22,20,18,.05), rgba(22,20,18,.66)), url(' + (event.cover_image_url || '') + ')'}}><Link to="/" className="invite-brand">invitia<span>.</span></Link><div className="invite-hero"><span className="invite-kicker">UNE CÉLÉBRATION • UN MOMENT UNIQUE</span><h1>{event.title}</h1><p>{event.hosts || 'ont la joie de vous inviter à partager ce moment'}</p><div className="invite-date">{date ? date.toLocaleString('fr-FR', {dateStyle:'long', timeStyle:'short'}) : 'Date communiquée prochainement'}</div></div><a className="scroll-cue" href="#details">DÉCOUVRIR <span>↓</span></a></div><main className="invite-content" id="details"><div className="invite-intro"><span className="eyebrow">LE GRAND JOUR APPROCHE</span><h2>Votre présence rendra ce jour encore plus beau.</h2><p>Retrouvez ici les informations utiles et confirmez votre présence.</p></div><div className="details-grid"><div className="detail-card"><CalendarDays/><span>DATE & HEURE</span><strong>{date ? date.toLocaleDateString('fr-FR',{dateStyle:'long'}) : 'À préciser'}</strong><p>{date ? date.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : ''}</p></div><div className="detail-card"><MapPin/><span>LIEU DE LA CÉRÉMONIE</span><strong>{event.venue_name || 'Lieu à préciser'}</strong><p>{event.venue_address || ''}</p></div></div><section className="rsvp-card"><div><span className="eyebrow">RSVP • RÉPONSE SOUHAITÉE</span><h2>Pourrons-nous compter sur vous ?</h2><p>Merci de confirmer votre présence.</p></div>{sent ? <div className="success-message"><span><Check/></span><h3>Merci pour votre réponse !</h3><p>Votre confirmation a bien été prise en compte.</p></div> : <form onSubmit={submit}><label>Votre nom complet<input value={name} onChange={e=>setName(e.target.value)} placeholder="Prénom et nom" required maxLength={120}/></label><label>Votre réponse<select value={attendance} onChange={e=>setAttendance(e.target.value as typeof attendance)}><option value="yes">Oui, je serai présent(e)</option><option value="no">Désolé(e), je ne pourrai pas venir</option><option value="maybe">Je ne suis pas encore sûr(e)</option></select></label>{error && <p className="auth-error">{error}</p>}<button className="primary-button" type="submit">Envoyer ma réponse <ArrowUpRight size={16}/></button></form>}</section><footer className="invite-footer">Créé avec <strong>invitia.</strong> <span>Les beaux moments méritent une belle invitation.</span></footer></main></div>
 }
-
 export default App
