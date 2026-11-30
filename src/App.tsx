@@ -10,7 +10,7 @@ type EventRow = {
   venue_name: string | null; venue_address: string | null; slug: string
   status: 'draft' | 'published' | 'archived'; cover_image_url: string | null
 }
-type GuestRow = { id: string; event_id: string; full_name: string; attendance: 'yes' | 'no' | 'maybe'; created_at: string }
+type ClientOption = { id: string; full_name: string }\ntype GuestRow = { id: string; event_id: string; full_name: string; attendance: 'yes' | 'no' | 'maybe'; created_at: string }
 
 export type InvitationAttendance = 'yes' | 'no' | 'maybe'
 export type InvitationEvent = { id: string; title: string; hosts: string | null; event_date: string | null; venue_name: string | null; venue_address: string | null; maps_url: string | null; cover_image_url: string | null; gallery: unknown; schedule: unknown; design: Record<string, unknown> | null; settings: Record<string, unknown> | null }
@@ -96,7 +96,7 @@ function PasswordResetPage() {
 }
 
 function Dashboard({ session }: { session: Session }) {
-  const [events, setEvents] = useState<EventRow[]>([])
+  const [events, setEvents] = useState<EventRow[]>([])\n  const [clients, setClients] = useState<ClientOption[]>([])
   const [guests, setGuests] = useState<GuestRow[]>([])
   const [loading, setLoading] = useState(true)
   const [showCreate, setShowCreate] = useState(false)
@@ -108,7 +108,7 @@ function Dashboard({ session }: { session: Session }) {
   const refresh = async () => {
     if (!supabase) return
     setLoading(true); setError('')
-    const { data, error } = await supabase.from('invitation_events').select('id,title,event_type,hosts,event_date,venue_name,venue_address,slug,status,cover_image_url').order('created_at', { ascending: false })
+    const { data, error } = await supabase.from('invitation_events').select('id,title,event_type,hosts,event_date,venue_name,venue_address,slug,status,cover_image_url,client_id').order('created_at', { ascending: false })
     if (error) {
       console.error('[Invitia] Erreur de chargement Supabase:', error)
       setError(`Chargement Supabase : ${error.message} (code ${error.code || 'inconnu'})`)
@@ -116,6 +116,14 @@ function Dashboard({ session }: { session: Session }) {
     setLoading(false)
   }
   useEffect(() => { refresh() }, [])
+  useEffect(() => {
+    const loadClients = async () => {
+      if (!supabase) return
+      const { data } = await supabase.from('invitation_clients').select('id,full_name').order('full_name')
+      setClients((data || []) as ClientOption[])
+    }
+    loadClients()
+  }, [])
   useEffect(() => {
     if (!supabase || !events.length) { setGuests([]); return }
     const load = async () => {
@@ -131,7 +139,7 @@ function Dashboard({ session }: { session: Session }) {
     const slug = title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
     setSaving(true); setError('')
     try {
-      const { error } = await supabase.from('invitation_events').insert({ owner_id: session.user.id, title, event_type: String(data.get('type')), slug, status: 'draft' })
+      const { error } = await supabase.from('invitation_events').insert({ owner_id: session.user.id, title, event_type: String(data.get('type')), slug, client_id: String(data.get('client_id') || '') || null, status: 'draft' })
       if (error) {
         console.error('[Invitia] Erreur de création Supabase:', error)
         setError(error.code === '23505'
@@ -156,14 +164,24 @@ function Dashboard({ session }: { session: Session }) {
     const data = new FormData(e.currentTarget)
     const title = String(data.get('title') || '').trim()
     const slug = String(data.get('slug') || '').trim().toLowerCase()
+    let coverImageUrl = String(data.get('cover_image_url') || '').trim() || null
+    const imageFile = data.get('cover_image_file')
+    if (imageFile instanceof File && imageFile.size > 0) {
+      const extension = imageFile.name.split('.').pop()?.toLowerCase() || 'jpg'
+      const path = session.user.id + '/' + selectedEvent.id + '/' + Date.now() + '.' + extension
+      const { error: uploadError } = await supabase.storage.from('invitation-assets').upload(path, imageFile, { upsert: true, contentType: imageFile.type })
+      if (uploadError) { setError('Import de la photo impossible : ' + uploadError.message); return }
+      coverImageUrl = supabase.storage.from('invitation-assets').getPublicUrl(path).data.publicUrl
+    }
     const { error } = await supabase.from('invitation_events').update({
-      title, slug, hosts: String(data.get('hosts') || '').trim() || null,
+      title, slug, client_id: String(data.get('client_id') || '') || null,
+      hosts: String(data.get('hosts') || '').trim() || null,
       event_date: String(data.get('event_date') || '') || null,
       venue_name: String(data.get('venue_name') || '').trim() || null,
       venue_address: String(data.get('venue_address') || '').trim() || null,
-      cover_image_url: String(data.get('cover_image_url') || '').trim() || null,
+      cover_image_url: coverImageUrl,
     }).eq('id', selectedEvent.id)
-    if (error) { setError(error.code === '23505' ? 'Ce lien est déjà utilisé.' : 'Modification impossible. Vérifiez les champs et réessayez.'); return }
+    if (error) { setError(error.code === '23505' ? 'Ce lien est déjà utilisé.' : 'Modification impossible : ' + error.message); return }
     setSelectedEvent(null); setToast('Modifications enregistrées'); window.setTimeout(() => setToast(''), 2200); refresh()
   }
   const togglePublish = async (event: EventRow) => {
@@ -188,8 +206,8 @@ function Dashboard({ session }: { session: Session }) {
     {error && <p className="auth-error" role="alert">{error}</p>}{loading ? <p className="muted">Chargement de vos événements…</p> : events.length === 0 ? <div className="empty-state"><CalendarDays size={28}/><h3>Votre espace est prêt.</h3><p>Créez votre premier événement pour commencer.</p><button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={16}/> Créer un événement</button></div> : <div className="event-list">{events.map(e => <article className="event-card" key={e.id}><div className="event-thumb event-placeholder"><CalendarDays size={24}/></div><div className="event-info"><div className="event-title-line"><h3>{e.title}</h3><span className={'pill ' + (e.status === 'published' ? 'pill-live' : 'pill-draft')}><i/>{e.status === 'published' ? 'Publié' : e.status === 'draft' ? 'Brouillon' : 'Archivé'}</span></div><div className="event-meta"><span><CalendarDays size={14}/>{e.event_date ? new Date(e.event_date).toLocaleDateString('fr-FR') : 'Date à définir'}</span><span><MapPin size={14}/>{e.venue_name || 'Lieu à définir'}</span></div><div className="event-actions"><button onClick={() => copyLink(e.slug)}><Copy size={14}/> Copier le lien</button><Link to={'/i/' + e.slug}><Eye size={14}/> Aperçu</Link><button onClick={() => setSelectedEvent(e)}><Pencil size={14}/> Modifier</button><button onClick={() => togglePublish(e)}><Send size={14}/>{e.status === 'published' ? 'Dépublier' : 'Publier'}</button></div></div></article>)}</div>}</section>
     <section className="bottom-grid" id="guests"><div className="tip-panel guest-responses"><div><strong>Dernières réponses RSVP</strong><p>Les réponses restent privées dans votre espace administrateur.</p>{guests.length === 0 ? <small>Aucune réponse reçue pour le moment.</small> : <ul>{guests.slice(0,6).map(g => <li key={g.id}><span>{g.full_name}</span><small>{g.attendance === 'yes' ? 'Présent(e)' : g.attendance === 'no' ? 'Absent(e)' : 'À confirmer'}</small></li>)}</ul>}</div></div><div className="setup-panel"><div className="setup-title"><span>COMPTE CONNECTÉ</span><span className="setup-count">SÉCURISÉ</span></div><div className="setup-track"><i style={{width:'100%'}}/></div><p>{session.user.email}</p><button className="auth-link" onClick={signOut}>Se déconnecter</button></div></section>
     <footer className="footer">© 2026 Invitia <span>Fait pour célébrer les beaux moments.</span></footer></div></main>
-    {selectedEvent && <div className="modal-backdrop" onMouseDown={e => {if(e.target === e.currentTarget) setSelectedEvent(null)}}><form className="modal event-editor" onSubmit={updateEvent}><div className="modal-head"><div><span className="eyebrow">MODIFIER L’ÉVÉNEMENT</span><h2>Les détails de votre invitation.</h2></div><button type="button" className="icon-button" onClick={() => setSelectedEvent(null)}><X/></button></div><label>Nom de l’événement<input name="title" defaultValue={selectedEvent.title} required maxLength={120}/></label><label>Lien personnalisé<input name="slug" defaultValue={selectedEvent.slug} pattern="[a-z0-9]+(-[a-z0-9]+)*" required maxLength={100}/></label><label>Noms des hôtes<input name="hosts" defaultValue={selectedEvent.hosts || ''} placeholder="Ex. Sarah & Paul" maxLength={180}/></label><label>Date et heure<input name="event_date" type="datetime-local" defaultValue={selectedEvent.event_date ? new Date(selectedEvent.event_date).toISOString().slice(0,16) : ''}/></label><label>Nom du lieu<input name="venue_name" defaultValue={selectedEvent.venue_name || ''} placeholder="Ex. Le Jardin d’Éden" maxLength={160}/></label><label>Adresse du lieu<input name="venue_address" defaultValue={selectedEvent.venue_address || ''} placeholder="Ville, quartier, indications" maxLength={500}/></label><label>URL de la photo de couverture<input name="cover_image_url" type="url" defaultValue={selectedEvent.cover_image_url || ''} placeholder="https://…"/></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setSelectedEvent(null)}>Fermer</button><button className="primary-button" type="submit">Enregistrer <Check size={16}/></button></div></form></div>}
-    {showCreate && <div className="modal-backdrop" onMouseDown={e => {if(e.target === e.currentTarget) setShowCreate(false)}}><form className="modal" onSubmit={createEvent}><div className="modal-head"><div><span className="eyebrow">NOUVEL ÉVÉNEMENT</span><h2>Commençons par l’essentiel.</h2></div><button type="button" className="icon-button" onClick={() => setShowCreate(false)}><X/></button></div><label>Nom de l’événement<input name="title" placeholder="Ex. Mariage de Sarah & Paul" required autoFocus maxLength={120}/></label><label>Type d’événement<select name="type"><option>Mariage</option><option>Anniversaire</option><option>Baptême</option><option>Fiançailles</option><option>Événement professionnel</option><option>Autre</option></select></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowCreate(false)}>Annuler</button><button className="primary-button" type="submit" disabled={saving}>{saving ? 'Enregistrement…' : 'Créer l’événement'} <ArrowUpRight size={16}/></button></div></form></div>}
+    {selectedEvent && <div className="modal-backdrop" onMouseDown={e => {if(e.target === e.currentTarget) setSelectedEvent(null)}}><form className="modal event-editor" onSubmit={updateEvent}><div className="modal-head"><div><span className="eyebrow">MODIFIER L’ÉVÉNEMENT</span><h2>Les détails de votre invitation.</h2></div><button type="button" className="icon-button" onClick={() => setSelectedEvent(null)}><X/></button></div><label>Client associé<select name="client_id" defaultValue={selectedEvent.client_id || ''}><option value="">Aucun client associé</option>{clients.map(client => <option key={client.id} value={client.id}>{client.full_name}</option>)}</select></label><label>Nom de l’événement><input name="title" defaultValue={selectedEvent.title} required maxLength={120}/></label><label>Lien personnalisé<input name="slug" defaultValue={selectedEvent.slug} pattern="[a-z0-9]+(-[a-z0-9]+)*" required maxLength={100}/></label><label>Noms des hôtes<input name="hosts" defaultValue={selectedEvent.hosts || ''} placeholder="Ex. Sarah & Paul" maxLength={180}/></label><label>Date et heure<input name="event_date" type="datetime-local" defaultValue={selectedEvent.event_date ? new Date(selectedEvent.event_date).toISOString().slice(0,16) : ''}/></label><label>Nom du lieu<input name="venue_name" defaultValue={selectedEvent.venue_name || ''} placeholder="Ex. Le Jardin d’Éden" maxLength={160}/></label><label>Adresse du lieu<input name="venue_address" defaultValue={selectedEvent.venue_address || ''} placeholder="Ville, quartier, indications" maxLength={500}/></label><label>Importer une photo de couverture<input name="cover_image_file" type="file" accept="image/jpeg,image/png,image/webp,image/avif"/></label><p className="client-private-note">Formats JPG, PNG, WEBP ou AVIF · 10 Mo maximum. La photo sera envoyée dans votre espace de stockage Invitia.</p><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setSelectedEvent(null)}>Fermer</button><button className="primary-button" type="submit">Enregistrer <Check size={16}/></button></div></form></div>}
+    {showCreate && <div className="modal-backdrop" onMouseDown={e => {if(e.target === e.currentTarget) setShowCreate(false)}}><form className="modal" onSubmit={createEvent}><div className="modal-head"><div><span className="eyebrow">NOUVEL ÉVÉNEMENT</span><h2>Commençons par l’essentiel.</h2></div><button type="button" className="icon-button" onClick={() => setShowCreate(false)}><X/></button></div><label>Nom de l’événement<input name="title" placeholder="Ex. Mariage de Sarah & Paul" required autoFocus maxLength={120}/></label><label>Client associé<select name="client_id" defaultValue=""><option value="">Créer sans client associé</option>{clients.map(client => <option key={client.id} value={client.id}>{client.full_name}</option>)}</select></label><label>Type d’événement<select name="type"><option>Mariage</option><option>Anniversaire</option><option>Baptême</option><option>Fiançailles</option><option>Événement professionnel</option><option>Autre</option></select></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowCreate(false)}>Annuler</button><button className="primary-button" type="submit" disabled={saving}>{saving ? 'Enregistrement…' : 'Créer l’événement'} <ArrowUpRight size={16}/></button></div></form></div>}
     {toast && <div className="toast"><Check size={16}/>{toast}</div>}
   </div>
 }
