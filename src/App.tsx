@@ -24,6 +24,7 @@ function App() {
   return <Routes>
     <Route path="/i/:slug" element={<InvitationPage />} />
     <Route path="/login" element={session ? <Navigate to="/" replace /> : <LoginPage />} />
+    <Route path="/reset-password" element={session ? <PasswordResetPage /> : <Navigate to="/login" replace />} />
     <Route path="*" element={session ? <Dashboard session={session} /> : <Navigate to="/login" replace />} />
   </Routes>
 }
@@ -41,7 +42,7 @@ function LoginPage() {
     if (!supabase) return
     setBusy(true); setError(''); setNotice('')
     if (resetMode) {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/login' })
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/reset-password' })
       if (error) setError(error.message); else setNotice('Si cette adresse possède un compte, un lien de réinitialisation lui sera envoyé.')
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
@@ -63,6 +64,27 @@ function LoginPage() {
     </form>}
     <p className="auth-foot">Accès privé · Les comptes sont créés par l’administratrice.</p>
   </div></div>
+}
+
+function PasswordResetPage() {
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [done, setDone] = useState(false)
+  const navigate = useNavigate()
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!supabase) return
+    if (password.length < 12) { setError('Choisissez au moins 12 caractères.'); return }
+    if (password !== confirm) { setError('Les deux mots de passe ne correspondent pas.'); return }
+    setBusy(true); setError('')
+    const { error } = await supabase.auth.updateUser({ password })
+    setBusy(false)
+    if (error) setError('La mise à jour a échoué. Demandez un nouveau lien de réinitialisation.')
+    else { setDone(true); window.setTimeout(() => navigate('/'), 1800) }
+  }
+  return <div className="auth-screen"><div className="auth-card"><Link to="/" className="brand auth-brand"><span className="brand-mark">i.</span><span>invitia</span></Link><span className="eyebrow">SÉCURITÉ DU COMPTE</span><h1>Nouveau mot de passe.</h1><p className="muted">Choisissez un mot de passe unique d’au moins 12 caractères.</p>{done ? <p className="auth-notice">Mot de passe mis à jour. Redirection vers votre espace…</p> : <form onSubmit={submit}><label>Nouveau mot de passe<input type="password" autoComplete="new-password" minLength={12} value={password} onChange={e=>setPassword(e.target.value)} required/></label><label>Confirmer le mot de passe<input type="password" autoComplete="new-password" minLength={12} value={confirm} onChange={e=>setConfirm(e.target.value)} required/></label>{error && <p className="auth-error" role="alert">{error}</p>}<button className="primary-button auth-submit" disabled={busy}>{busy ? 'Mise à jour…' : 'Enregistrer le mot de passe'}</button></form>}</div></div>
 }
 
 function Dashboard({ session }: { session: Session }) {
