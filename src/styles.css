@@ -35,3 +35,35 @@
 .event-editor input:focus{outline:2px solid rgba(168,139,107,.25);border-color:#a88b6b}
 .event-actions{flex-wrap:wrap}
 @media(max-width:640px){.event-actions{gap:10px}.event-actions button,.event-actions a{font-size:11px}}
+
+
+/* Private client book */
+.client-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:30px 0 18px}
+.client-search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:0 13px;width:min(100%,470px);color:#9a9186}
+.client-search input{border:0;outline:0;min-height:43px;width:100%;font-size:12px;background:transparent;color:var(--ink)}
+.client-count{font-size:11px;color:var(--muted)}
+.client-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.client-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:18px}
+.client-card-top{display:flex;align-items:center;gap:12px}
+.client-avatar{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#eee5dc;color:#76583f;font-family:Georgia,serif;font-size:19px}
+.client-main{min-width:0;flex:1}
+.client-main h3{font-size:14px;margin:0 0 5px;font-weight:600}
+.client-main p{font-size:11px;color:var(--muted);margin:0}
+.client-edit{padding:8px 10px;font-size:10px;white-space:nowrap}
+.client-finance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px;padding:13px 0;border-top:1px solid #f0ece6;border-bottom:1px solid #f0ece6}
+.client-finance>div{min-width:0}
+.client-finance small,.client-finance strong{display:block}
+.client-finance small{font-size:9px;color:#9b9288;margin-bottom:5px}
+.client-finance strong{font-size:11px;font-weight:600;overflow-wrap:anywhere}
+.client-card-actions{display:flex;align-items:center;gap:17px;padding-top:13px}
+.client-card-actions a{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#76583f;font-weight:600}
+.client-editor{max-height:90vh;overflow:auto;width:min(100%,560px)}
+.client-editor label{display:grid;gap:7px;margin:13px 0;font-size:12px;font-weight:600;color:#514b43}
+.client-editor input,.client-editor textarea{width:100%;border:1px solid #e4ded5;border-radius:8px;padding:12px;background:#fff;color:#514b44;font:inherit;font-size:12px;outline:none;resize:vertical}
+.client-editor input:focus,.client-editor textarea:focus{border-color:#a88c73;box-shadow:0 0 0 3px #a88c7318}
+.client-finance-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.client-private-note{font-size:10px;line-height:1.6;color:#8b8176;background:#f7f4ef;border-radius:8px;padding:11px 12px;margin:13px 0}
+.client-modal-actions{align-items:center;flex-wrap:wrap}
+.danger-button{margin-right:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid #efd8d4;background:#fff8f7;color:#a34e43;border-radius:8px;padding:10px 12px;font-size:11px;font-weight:600}
+@media(max-width:850px){.client-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.client-toolbar{align-items:flex-start;flex-direction:column}.client-search{width:100%}.client-card-top{flex-wrap:wrap}.client-edit{margin-left:auto}.client-finance-fields{grid-template-columns:1fr}.client-editor{padding:22px}.client-finance strong{font-size:10px}}
