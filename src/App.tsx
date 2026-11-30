@@ -10,7 +10,8 @@ type EventRow = {
   venue_name: string | null; venue_address: string | null; slug: string
   status: 'draft' | 'published' | 'archived'; cover_image_url: string | null; order_id?: string | null
 }
-type ClientOption = { id: string; full_name: string }\ntype OrderOption = { id: string; title: string; client_id: string }
+type ClientOption = { id: string; full_name: string }
+type OrderOption = { id: string; title: string; client_id: string }
 type GuestRow = { id: string; event_id: string; full_name: string; attendance: 'yes' | 'no' | 'maybe'; created_at: string }
 
 export type InvitationAttendance = 'yes' | 'no' | 'maybe'
@@ -98,7 +99,8 @@ function PasswordResetPage() {
 
 function Dashboard({ session }: { session: Session }) {
   const [events, setEvents] = useState<EventRow[]>([])
-  const [clients, setClients] = useState<ClientOption[]>([])\n  const [orders, setOrders] = useState<OrderOption[]>([])
+  const [clients, setClients] = useState<ClientOption[]>([])
+  const [orders, setOrders] = useState<OrderOption[]>([])
   const [guests, setGuests] = useState<GuestRow[]>([])
   const [loading, setLoading] = useState(true)
   const [showCreate, setShowCreate] = useState(false)
