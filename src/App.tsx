@@ -149,8 +149,7 @@ function Dashboard({ session }: { session: Session }) {
       if (imageFile instanceof File && imageFile.size > 10 * 1024 * 1024) { setError('La photo dépasse 10 Mo. Choisissez une image plus légère.'); return }
       const result = await supabase.from('invitation_events').insert({ owner_id: session.user.id, title, event_type: String(data.get('type')), slug, client_id: orders.find(o => o.id === String(data.get('order_id') || ''))?.client_id || null, order_id: String(data.get('order_id') || '') || null, status: 'draft' }).select('id').single()
       if (result.error || !result.data) { setError(result.error?.code === '23505' ? 'Ce lien existe déjà. Modifiez légèrement le nom.' : 'Enregistrement Supabase : ' + (result.error?.message || 'événement non créé')); return }
-      if (imageFile instanceof File && imageFile.size > 10 * 1024 * 1024) { setError('La photo dépasse 10 Mo.'); return }
-    if (imageFile instanceof File && imageFile.size > 0) {
+      if (imageFile instanceof File && imageFile.size > 0) {
         const extension = imageFile.name.split('.').pop()?.toLowerCase() || 'jpg'
         const path = session.user.id + '/' + result.data.id + '/' + Date.now() + '.' + extension
         const upload = await supabase.storage.from('invitation-assets').upload(path, imageFile, { upsert: true, contentType: imageFile.type })
@@ -168,8 +167,9 @@ function Dashboard({ session }: { session: Session }) {
     const data = new FormData(e.currentTarget)
     const title = String(data.get('title') || '').trim()
     const slug = String(data.get('slug') || '').trim().toLowerCase()
-    let coverImageUrl = String(data.get('cover_image_url') || '').trim() || null
+    let coverImageUrl = selectedEvent.cover_image_url
     const imageFile = data.get('cover_image_file')
+    if (imageFile instanceof File && imageFile.size > 10 * 1024 * 1024) { setError('La photo dépasse 10 Mo. Choisissez une image plus légère.'); return }
     if (imageFile instanceof File && imageFile.size > 0) {
       const extension = imageFile.name.split('.').pop()?.toLowerCase() || 'jpg'
       const path = session.user.id + '/' + selectedEvent.id + '/' + Date.now() + '.' + extension
