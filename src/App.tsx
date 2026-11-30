@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
-import { ArrowUpRight, CalendarDays, Check, Copy, Eye, LayoutDashboard, LogOut, MapPin, Plus, Users, X } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, Check, Copy, Eye, LayoutDashboard, LogOut, MapPin, Plus, Users, X, Pencil, Send } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 
@@ -9,7 +9,7 @@ type EventRow = {
   venue_name: string | null; venue_address: string | null; slug: string
   status: 'draft' | 'published' | 'archived'; cover_image_url: string | null
 }
-type GuestRow = { id: string; full_name: string; attendance: 'yes' | 'no' | 'maybe'; created_at: string }
+type GuestRow = { id: string; event_id: string; full_name: string; attendance: 'yes' | 'no' | 'maybe'; created_at: string }
 
 function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -70,6 +70,7 @@ function Dashboard({ session }: { session: Session }) {
   const [guests, setGuests] = useState<GuestRow[]>([])
   const [loading, setLoading] = useState(true)
   const [showCreate, setShowCreate] = useState(false)
+  const [selectedEvent, setSelectedEvent] = useState<EventRow | null>(null)
   const [toast, setToast] = useState('')
   const [error, setError] = useState('')
   const [selectedEvent, setSelectedEvent] = useState('')
@@ -103,6 +104,31 @@ function Dashboard({ session }: { session: Session }) {
     if (error) { setError(error.code === '23505' ? 'Ce lien existe déjà. Modifiez légèrement le nom de l’événement.' : 'Création impossible. Vérifiez la configuration de la base de données.'); return }
     setShowCreate(false); setToast('Événement enregistré'); window.setTimeout(() => setToast(''), 2500); refresh()
   }
+  const updateEvent = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault(); if (!supabase || !selectedEvent) return
+    const data = new FormData(e.currentTarget)
+    const title = String(data.get('title') || '').trim()
+    const slug = String(data.get('slug') || '').trim().toLowerCase()
+    const { error } = await supabase.from('invitation_events').update({
+      title, slug, hosts: String(data.get('hosts') || '').trim() || null,
+      event_date: String(data.get('event_date') || '') || null,
+      venue_name: String(data.get('venue_name') || '').trim() || null,
+      venue_address: String(data.get('venue_address') || '').trim() || null,
+      cover_image_url: String(data.get('cover_image_url') || '').trim() || null,
+    }).eq('id', selectedEvent.id)
+    if (error) { setError(error.code === '23505' ? 'Ce lien est déjà utilisé.' : 'Modification impossible. Vérifiez les champs et réessayez.'); return }
+    setSelectedEvent(null); setToast('Modifications enregistrées'); window.setTimeout(() => setToast(''), 2200); refresh()
+  }
+  const togglePublish = async (event: EventRow) => {
+    if (!supabase) return
+    if (event.status !== 'published' && (!event.event_date || !event.venue_name)) {
+      setSelectedEvent(event); setToast('Complétez la date et le lieu avant publication.'); window.setTimeout(() => setToast(''), 3000); return
+    }
+    const next = event.status === 'published' ? 'draft' : 'published'
+    const { error } = await supabase.from('invitation_events').update({ status: next }).eq('id', event.id)
+    if (error) setError('Impossible de modifier le statut de cette invitation.')
+    else { setToast(next === 'published' ? 'Invitation publiée' : 'Invitation repassée en brouillon'); window.setTimeout(() => setToast(''), 2500); refresh() }
+  }
   const copyLink = async (slug: string) => { await navigator.clipboard.writeText(location.origin + '/i/' + slug); setToast('Lien copié'); window.setTimeout(() => setToast(''), 2200) }
   const signOut = async () => { await supabase?.auth.signOut(); navigate('/login') }
   const published = events.filter(e => e.status === 'published').length
@@ -112,9 +138,10 @@ function Dashboard({ session }: { session: Session }) {
     <div className="content"><section className="welcome-row"><div><div className="eyebrow">VOTRE ESPACE INVITIA</div><h1>Bonjour, bienvenue sur Invitia.</h1><p className="muted">Tous vos événements et vos invités, au même endroit.</p></div><button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/> Créer une invitation</button></section>
     <section className="stats-grid"><Stat icon={<CalendarDays/>} label="Événements" value={String(events.length).padStart(2,'0')} note="Enregistrés dans votre espace"/><Stat icon={<Eye/>} label="Invitations publiées" value={String(published).padStart(2,'0')} note="Visibles par vos invités"/><Stat icon={<Users/>} label="Invités enregistrés" value={String(guests.length).padStart(2,'0')} note="Réponses reçues"/></section>
     <section className="events-section" id="events"><div className="section-heading"><div><h2>Vos événements</h2><p>Retrouvez et gérez toutes vos invitations.</p></div><button className="secondary-button" onClick={() => setShowCreate(true)}><Plus size={16}/> Nouvel événement</button></div>
-    {error && <p className="auth-error" role="alert">{error}</p>}{loading ? <p className="muted">Chargement de vos événements…</p> : events.length === 0 ? <div className="empty-state"><CalendarDays size={28}/><h3>Votre espace est prêt.</h3><p>Créez votre premier événement pour commencer.</p><button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={16}/> Créer un événement</button></div> : <div className="event-list">{events.map(e => <article className="event-card" key={e.id}><div className="event-thumb event-placeholder"><CalendarDays size={24}/></div><div className="event-info"><div className="event-title-line"><h3>{e.title}</h3><span className={'pill ' + (e.status === 'published' ? 'pill-live' : 'pill-draft')}><i/>{e.status === 'published' ? 'Publié' : e.status === 'draft' ? 'Brouillon' : 'Archivé'}</span></div><div className="event-meta"><span><CalendarDays size={14}/>{e.event_date ? new Date(e.event_date).toLocaleDateString('fr-FR') : 'Date à définir'}</span><span><MapPin size={14}/>{e.venue_name || 'Lieu à définir'}</span></div><div className="event-actions"><button onClick={() => copyLink(e.slug)}><Copy size={14}/> Copier le lien</button><Link to={'/i/' + e.slug}><Eye size={14}/> Aperçu</Link></div></div></article>)}</div>}</section>
-    <section className="bottom-grid" id="guests"><div className="tip-panel"><div><strong>Vos réponses RSVP</strong><p>Les réponses des invités sont privées et accessibles uniquement depuis votre compte administrateur.</p></div></div><div className="setup-panel"><div className="setup-title"><span>COMPTE CONNECTÉ</span><span className="setup-count">SÉCURISÉ</span></div><div className="setup-track"><i style={{width:'100%'}}/></div><p>{session.user.email}</p><button className="auth-link" onClick={signOut}>Se déconnecter</button></div></section>
+    {error && <p className="auth-error" role="alert">{error}</p>}{loading ? <p className="muted">Chargement de vos événements…</p> : events.length === 0 ? <div className="empty-state"><CalendarDays size={28}/><h3>Votre espace est prêt.</h3><p>Créez votre premier événement pour commencer.</p><button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={16}/> Créer un événement</button></div> : <div className="event-list">{events.map(e => <article className="event-card" key={e.id}><div className="event-thumb event-placeholder"><CalendarDays size={24}/></div><div className="event-info"><div className="event-title-line"><h3>{e.title}</h3><span className={'pill ' + (e.status === 'published' ? 'pill-live' : 'pill-draft')}><i/>{e.status === 'published' ? 'Publié' : e.status === 'draft' ? 'Brouillon' : 'Archivé'}</span></div><div className="event-meta"><span><CalendarDays size={14}/>{e.event_date ? new Date(e.event_date).toLocaleDateString('fr-FR') : 'Date à définir'}</span><span><MapPin size={14}/>{e.venue_name || 'Lieu à définir'}</span></div><div className="event-actions"><button onClick={() => copyLink(e.slug)}><Copy size={14}/> Copier le lien</button><Link to={'/i/' + e.slug}><Eye size={14}/> Aperçu</Link><button onClick={() => setSelectedEvent(e)}><Pencil size={14}/> Modifier</button><button onClick={() => togglePublish(e)}><Send size={14}/>{e.status === 'published' ? 'Dépublier' : 'Publier'}</button></div></div></article>)}</div>}</section>
+    <section className="bottom-grid" id="guests"><div className="tip-panel guest-responses"><div><strong>Dernières réponses RSVP</strong><p>Les réponses restent privées dans votre espace administrateur.</p>{guests.length === 0 ? <small>Aucune réponse reçue pour le moment.</small> : <ul>{guests.slice(0,6).map(g => <li key={g.id}><span>{g.full_name}</span><small>{g.attendance === 'yes' ? 'Présent(e)' : g.attendance === 'no' ? 'Absent(e)' : 'À confirmer'}</small></li>)}</ul>}</div></div><div className="setup-panel"><div className="setup-title"><span>COMPTE CONNECTÉ</span><span className="setup-count">SÉCURISÉ</span></div><div className="setup-track"><i style={{width:'100%'}}/></div><p>{session.user.email}</p><button className="auth-link" onClick={signOut}>Se déconnecter</button></div></section>
     <footer className="footer">© 2026 Invitia <span>Fait pour célébrer les beaux moments.</span></footer></div></main>
+    {selectedEvent && <div className="modal-backdrop" onMouseDown={e => {if(e.target === e.currentTarget) setSelectedEvent(null)}}><form className="modal event-editor" onSubmit={updateEvent}><div className="modal-head"><div><span className="eyebrow">MODIFIER L’ÉVÉNEMENT</span><h2>Les détails de votre invitation.</h2></div><button type="button" className="icon-button" onClick={() => setSelectedEvent(null)}><X/></button></div><label>Nom de l’événement<input name="title" defaultValue={selectedEvent.title} required maxLength={120}/></label><label>Lien personnalisé<input name="slug" defaultValue={selectedEvent.slug} pattern="[a-z0-9]+(-[a-z0-9]+)*" required maxLength={100}/></label><label>Noms des hôtes<input name="hosts" defaultValue="" placeholder="Ex. Sarah & Paul" maxLength={180}/></label><label>Date et heure<input name="event_date" type="datetime-local" defaultValue={selectedEvent.event_date ? new Date(selectedEvent.event_date).toISOString().slice(0,16) : ''}/></label><label>Nom du lieu<input name="venue_name" defaultValue={selectedEvent.venue_name || ''} placeholder="Ex. Le Jardin d’Éden" maxLength={160}/></label><label>Adresse du lieu<input name="venue_address" defaultValue={selectedEvent.venue_address || ''} placeholder="Ville, quartier, indications" maxLength={500}/></label><label>URL de la photo de couverture<input name="cover_image_url" type="url" defaultValue={selectedEvent.cover_image_url || ''} placeholder="https://…"/></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setSelectedEvent(null)}>Fermer</button><button className="primary-button" type="submit">Enregistrer <Check size={16}/></button></div></form></div>}
     {showCreate && <div className="modal-backdrop" onMouseDown={e => {if(e.target === e.currentTarget) setShowCreate(false)}}><form className="modal" onSubmit={createEvent}><div className="modal-head"><div><span className="eyebrow">NOUVEL ÉVÉNEMENT</span><h2>Commençons par l’essentiel.</h2></div><button type="button" className="icon-button" onClick={() => setShowCreate(false)}><X/></button></div><label>Nom de l’événement<input name="title" placeholder="Ex. Mariage de Sarah & Paul" required autoFocus maxLength={120}/></label><label>Type d’événement<select name="type"><option>Mariage</option><option>Anniversaire</option><option>Baptême</option><option>Fiançailles</option><option>Événement professionnel</option><option>Autre</option></select></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowCreate(false)}>Annuler</button><button className="primary-button" type="submit" disabled={saving}>{saving ? 'Enregistrement…' : 'Créer l’événement'} <ArrowUpRight size={16}/></button></div></form></div>}
     {toast && <div className="toast"><Check size={16}/>{toast}</div>}
   </div>
