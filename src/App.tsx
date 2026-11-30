@@ -12,7 +12,7 @@ type EventRow = {
 type GuestRow = { id: string; event_id: string; full_name: string; attendance: 'yes' | 'no' | 'maybe'; created_at: string }
 
 export type InvitationAttendance = 'yes' | 'no' | 'maybe'
-export type InvitationEvent = { id: string; title: string; hosts: string | null; event_date: string | null; venue_name: string | null; venue_address: string | null; maps_url: string | null; cover_image_url: string | null; settings: Record<string, unknown> | null }
+export type InvitationEvent = { id: string; title: string; hosts: string | null; event_date: string | null; venue_name: string | null; venue_address: string | null; maps_url: string | null; cover_image_url: string | null; gallery: unknown; schedule: unknown; design: Record<string, unknown> | null; settings: Record<string, unknown> | null }
 export type ClientInvitationProps = { event: InvitationEvent; onRSVP: (fullName: string, attendance: InvitationAttendance) => Promise<void>; sent: boolean; error: string }
 // Each folder in src/clients/<event-slug>/ can provide a fully bespoke public invitation page.
 const clientInvitationModules = import.meta.glob<{ default: React.ComponentType<ClientInvitationProps> }>('./clients/*/Invitation.tsx')
@@ -188,7 +188,7 @@ function InvitationPage() {
   useEffect(() => {
     const load = async () => {
       if (!supabase || !slug) { setLoading(false); return }
-      const { data } = await supabase.from('invitation_events').select('id,title,hosts,event_date,venue_name,venue_address,maps_url,cover_image_url,settings').eq('slug', slug).eq('status','published').maybeSingle()
+      const { data } = await supabase.from('invitation_events').select('id,title,hosts,event_date,venue_name,venue_address,maps_url,cover_image_url,gallery,schedule,design,settings').eq('slug', slug).eq('status','published').maybeSingle()
       setEvent(data); setLoading(false)
     }
     load()
