@@ -215,7 +215,7 @@ function Dashboard({ session }: { session: Session }) {
     setToast('Projet supprimé'); window.setTimeout(() => setToast(''), 2500)
     await refresh()
   }
-  const copyLink = async (slug: string) => { await navigator.clipboard.writeText(location.origin + '/i/' + slug); setToast('Lien copié'); window.setTimeout(() => setToast(''), 2200) }
+  const copyLink = async (slug: string) => { await navigator.clipboard.writeText(window.location.origin + '/i/' + slug); setToast('Lien copié'); window.setTimeout(() => setToast(''), 2200) }
   const signOut = async () => { await supabase?.auth.signOut(); navigate('/login') }
   const published = events.filter(e => e.status === 'published').length
   return <div className="app-shell">
