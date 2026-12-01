@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowDown, ArrowUpRight, CalendarDays, Check, ChevronDown, Gift, Heart, MapPin, Sparkles, Users, X } from 'lucide-react'
 import './traditional-demo.css'
 
@@ -26,6 +26,20 @@ export default function TraditionalDemo() {
   const [guestMessage, setGuestMessage] = useState('')
   const [sent, setSent] = useState(false)
 
+  useEffect(() => {
+    const nodes = document.querySelectorAll<HTMLElement>('.trad-reveal')
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible')
+          observer.unobserve(entry.target)
+        }
+      })
+    }, { threshold: 0.14, rootMargin: '0px 0px -45px 0px' })
+    nodes.forEach((node) => observer.observe(node))
+    return () => observer.disconnect()
+  }, [])
+
   const submitRsvp = (e: React.FormEvent) => {
     e.preventDefault()
     if (!guestName.trim() || !rsvp) return
@@ -43,6 +57,17 @@ export default function TraditionalDemo() {
     <main id="top">
       <section className={'trad-hero ' + (opened ? 'is-opened' : '')}>
         <div className="trad-hero-image" />
+        {!opened && <div className="trad-envelope-gate">
+          <div className="trad-envelope-glow" />
+          <div className="trad-envelope-copy"><span>UNE INVITATION POUR VOUS</span><strong>Priscy <i>&</i> Jux</strong><small>Vous êtes chaleureusement convié(e)</small></div>
+          <button className="trad-envelope" onClick={() => setOpened(true)} aria-label="Ouvrir l'invitation">
+            <span className="trad-envelope-back" />
+            <span className="trad-envelope-letter"><b>P <i>&</i> J</b><small>AVEC AMOUR</small></span>
+            <span className="trad-envelope-left" /><span className="trad-envelope-right" /><span className="trad-envelope-bottom" />
+            <span className="trad-envelope-flap" /><span className="trad-envelope-seal"><Heart size={20} fill="currentColor"/></span>
+          </button>
+          <p className="trad-envelope-hint">TOUCHEZ LE SCEAU POUR DÉCOUVRIR</p>
+        </div>
         <div className="trad-hero-shade" />
         <div className="trad-hero-content">
           <span className="trad-overline"><Sparkles size={13}/> UNE HISTOIRE, DEUX FAMILLES <Sparkles size={13}/></span>
@@ -57,7 +82,7 @@ export default function TraditionalDemo() {
         <div className="trad-side-note">P & J · POUR TOUJOURS</div>
       </section>
 
-      <section className="trad-welcome" id="celebration">
+      <section className="trad-welcome trad-reveal" id="celebration">
         <div className="trad-section-kicker">01 — LE BONHEUR SE PARTAGE</div>
         <div className="trad-welcome-grid">
           <div><span className="trad-script">Chers parents, familles & amis</span><h2>Deux chemins.<br/><i>Une même</i> destinée.</h2></div>
@@ -65,12 +90,12 @@ export default function TraditionalDemo() {
         </div>
       </section>
 
-      <section className="trad-feature-photo">
+      <section className="trad-feature-photo trad-reveal">
         <img src={photos[1]} alt="Priscy et Jux dans leurs tenues de cérémonie" />
         <div className="trad-feature-caption"><span>ENSEMBLE, AUJOURD'HUI ET DEMAIN</span><b>Une union, mille émotions.</b></div>
       </section>
 
-      <section className="trad-gallery-section">
+      <section className="trad-gallery-section trad-reveal">
         <div className="trad-section-kicker">02 — INSTANTS PRÉCIEUX</div>
         <div className="trad-heading-row"><div><span className="trad-script">Un aperçu de notre bonheur</span><h2>La beauté des <i>souvenirs.</i></h2></div><p>Quelques images pour partager avec vous l'univers de cette célébration.</p></div>
         <div className="trad-gallery">
@@ -78,7 +103,7 @@ export default function TraditionalDemo() {
         </div>
       </section>
 
-      <section className="trad-event-section">
+      <section className="trad-event-section trad-reveal">
         <div className="trad-section-kicker">03 — LE RENDEZ-VOUS</div>
         <div className="trad-event-heading"><span className="trad-script">Un jour placé sous le signe de l'amour</span><h2>Le programme de <i>la journée.</i></h2><p>Les informations pratiques seront communiquées aux invités.</p></div>
         <div className="trad-event-cards">
@@ -89,17 +114,17 @@ export default function TraditionalDemo() {
         <div className="trad-timeline">{schedule.map((item, i) => <article className="trad-timeline-item" key={item.title}><div className="trad-timeline-number">0{i + 1}</div><div className="trad-timeline-time">{item.time}</div><div className="trad-timeline-copy"><h3>{item.title}</h3><p>{item.note}</p></div><ChevronDown size={16}/></article>)}</div>
       </section>
 
-      <section className="trad-dress-section">
+      <section className="trad-dress-section trad-reveal">
         <div className="trad-dress-image"><img src={photos[2]} alt="Tenues ivoire et broderies chocolat portées par les mariés"/></div>
         <div className="trad-dress-copy"><div className="trad-section-kicker">04 — L'ÉLÉGANCE DU JOUR</div><span className="trad-script">Votre plus belle tenue</span><h2>Dress code<br/><i>Champagne & chocolat.</i></h2><p>Pour harmoniser les souvenirs de cette journée, nous vous invitons à vous inspirer de l'univers de la cérémonie : des tons doux, chaleureux et raffinés.</p><div className="trad-swatches"><span style={{background:'#E9D9C5'}}/><span style={{background:'#C9A47F'}}/><span style={{background:'#A8754F'}}/><span style={{background:'#70452F'}}/><span style={{background:'#321E19'}}/></div><div className="trad-dress-labels"><span>Ivoire</span><span>Champagne</span><span>Caramel</span><span>Bronze</span><span>Chocolat</span></div><small>Tenue de fête élégante · Détails traditionnels bienvenus</small></div>
       </section>
 
-      <section className="trad-gift-section">
+      <section className="trad-gift-section trad-reveal">
         <div className="trad-section-kicker">05 — UNE ATTENTION QUI NOUS TOUCHE</div>
         <div className="trad-gift-card"><div className="trad-gift-orbit"><Gift size={28}/></div><span className="trad-script">Votre affection est déjà un cadeau</span><h2>Un geste, <i>un souvenir.</i></h2><p>Si vous souhaitez accompagner les mariés d'une attention, un espace cadeau sera mis à votre disposition.</p><button className="trad-outline-btn" onClick={() => setGiftOpen(true)}>Découvrir les cadeaux <ArrowUpRight size={16}/></button></div>
       </section>
 
-      <section className="trad-rsvp-section">
+      <section className="trad-rsvp-section trad-reveal">
         <div className="trad-section-kicker">06 — NOUS AVONS HÂTE DE VOUS VOIR</div>
         <div className="trad-rsvp-layout"><div><span className="trad-script">Votre présence compte</span><h2>Ferez-vous partie<br/>de <i>ce moment ?</i></h2><p>Merci de nous indiquer si vous pourrez être à nos côtés. Votre réponse nous aidera à préparer votre accueil.</p><div className="trad-rsvp-flourish">P <Heart size={16}/> J</div></div>
           <div className="trad-rsvp-form">{sent ? <div className="trad-rsvp-success"><span><Check/></span><h3>Merci, {guestName} !</h3><p>Votre réponse a bien été prise en compte dans cette démonstration.</p></div> : <form onSubmit={submitRsvp}><label>Votre nom complet<input value={guestName} onChange={e=>setGuestName(e.target.value)} placeholder="Prénom et nom" required/></label><div className="trad-choice-label">Votre réponse</div><div className="trad-rsvp-choices"><button type="button" className={rsvp==='yes'?'selected':''} onClick={()=>setRsvp('yes')}>Je serai présent(e)</button><button type="button" className={rsvp==='no'?'selected':''} onClick={()=>setRsvp('no')}>Je ne pourrai pas venir</button></div><label>Un petit mot (facultatif)<textarea value={guestMessage} onChange={e=>setGuestMessage(e.target.value)} placeholder="Un mot doux pour les mariés…" rows={3}/></label><button className="trad-submit" type="submit" disabled={!rsvp}>Confirmer ma réponse <ArrowUpRight size={16}/></button><small>Version démonstration : aucune réponse n'est enregistrée dans une base de données.</small></form>}</div>
