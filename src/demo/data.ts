@@ -1,3 +1,5 @@
+import type { GiftConfig } from '../gifts/gifts'
+
 export interface CouplePhoto {
   id: string
   src: string
@@ -41,14 +43,6 @@ export interface DressSwatch {
   mood: string
   forHer: string
   forHim: string
-}
-
-export interface GiftOption {
-  id: string
-  title: string
-  subtitle: string
-  description: string
-  suggestion: string
 }
 
 /** Date, time and venue of the dot ceremony (shown in the programme, hero and map). */
@@ -274,26 +268,15 @@ export const DRESS_SWATCHES: DressSwatch[] = [
   },
 ]
 
-export const GIFT_OPTIONS: GiftOption[] = [
-  {
-    id: 'honeymoon',
-    title: 'Escapade des Mariés',
-    subtitle: 'Souvenirs à deux',
-    description: 'Participez à leur premier voyage en tant que jeunes mariés : un moment hors du temps pour célébrer le début de leur vie commune.',
-    suggestion: 'Contribution libre',
-  },
-  {
-    id: 'home',
-    title: 'Nid & Art de Vivre',
-    subtitle: 'Pour leur foyer',
-    description: 'Accompagnez l’aménagement de leur nouveau foyer avec une attention dédiée aux objets durables et chaleureux.',
-    suggestion: 'Liste personnalisée',
-  },
-  {
-    id: 'blessing',
-    title: 'Enveloppe de Bénédiction',
-    subtitle: 'Geste traditionnel',
-    description: 'Selon la tradition, une urne élégante et des coordonnées sécurisées seront mises à disposition des invités souhaitant offrir un présent.',
-    suggestion: 'Disponible le jour J & en ligne',
-  },
-]
+/**
+ * Mobile Money details shown in « Un cadeau pour les mariés » (same shape as what
+ * Supabase returns for a real event through get_event_gift_options).
+ */
+export const DEMO_GIFTS: GiftConfig = {
+  channels: [
+    { operator: 'mtn', phone: '0197000001', accountName: 'PRISCY & JUX' },
+    { operator: 'moov', phone: '0195000002', accountName: 'PRISCY & JUX' },
+    { operator: 'celtiis', phone: '0140000003', accountName: 'PRISCY & JUX' },
+  ],
+  whatsappNumber: null,
+}

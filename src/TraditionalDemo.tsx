@@ -21,7 +21,7 @@ import {
   COUPLE_PHOTOS,
   DRESS_SWATCHES,
   EVENT,
-  GIFT_OPTIONS,
+  DEMO_GIFTS,
   HERO_PORTRAIT_POSTER,
   HERO_PORTRAIT_VIDEO,
   STORY_CHAPTERS,
@@ -31,6 +31,7 @@ import { CinematicVideo, type CinematicVideoHandle } from './demo/CinematicVideo
 import { EnvelopeIntro } from './demo/EnvelopeIntro'
 import { Envelope3D } from './demo/Envelope3D'
 import { FilmSection, type FilmSectionHandle } from './demo/FilmSection'
+import { GiftSection } from './gifts/GiftSection'
 import { LightboxModal } from './demo/LightboxModal'
 import { VineDivider } from './demo/VineDivider'
 import { detectTier, isTierForced, type Tier } from './demo/capabilities'
@@ -64,8 +65,6 @@ export default function TraditionalDemo() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [activeStep, setActiveStep] = useState<number>(2)
   const [selectedSwatchId, setSelectedSwatchId] = useState<string>('guipure')
-  const [giftModalOptionId, setGiftModalOptionId] = useState<string | null>(null)
-  const [giftThankYou, setGiftThankYou] = useState(false)
 
   // RSVP state
   const [rsvp, setRsvp] = useState<'yes' | 'no' | null>(null)
@@ -86,8 +85,6 @@ export default function TraditionalDemo() {
 
   const selectedSwatch =
     DRESS_SWATCHES.find((item) => item.id === selectedSwatchId) ?? DRESS_SWATCHES[0]
-  const activeGiftOption =
-    GIFT_OPTIONS.find((item) => item.id === giftModalOptionId) ?? GIFT_OPTIONS[0]
 
   // The invitation belongs to the couple: their names in the tab, nothing else.
   useEffect(() => {
@@ -500,11 +497,6 @@ export default function TraditionalDemo() {
     }, 280)
   }
 
-  const openGiftModal = (optionId: string) => {
-    setGiftThankYou(false)
-    setGiftModalOptionId(optionId)
-  }
-
   const submitRsvp = (e: React.FormEvent) => {
     e.preventDefault()
     if (!guestName.trim() || !rsvp) return
@@ -578,12 +570,11 @@ export default function TraditionalDemo() {
         <div className="inv-nav-actions">
           <button
             type="button"
-            className="inv-nav-pill"
-            onClick={replayEnvelope}
-            title="Revoir l'ouverture de l'enveloppe"
+            className="inv-nav-pill inv-nav-gift"
+            onClick={() => document.getElementById('cadeaux')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
           >
-            <MailOpen size={13} />
-            <span>Enveloppe</span>
+            <Gift size={13} />
+            <span>Offrir un cadeau</span>
           </button>
         </div>
       </header>
@@ -1089,34 +1080,22 @@ export default function TraditionalDemo() {
               </div>
 
               <span className="inv-kicker">06 — UNE ATTENTION QUI NOUS TOUCHE</span>
-              <span className="inv-script">Votre présence est notre plus beau présent</span>
+              <span className="inv-script">Un cadeau pour les mariés</span>
               <h2>
-                Un geste, <em>un souvenir.</em>
+                Un geste, <em>de tout cœur.</em>
               </h2>
               <p className="inv-gift-intro">
-                Votre affection, vos prières et votre présence à nos côtés comptent par-dessus tout.
-                Pour celles et ceux qui souhaitent accompagner Priscy &amp; Jux d’une attention,
-                voici les espaces prévus pour la célébration.
+                Votre présence est notre plus beau présent. Pour celles et ceux qui souhaitent gâter
+                Priscy &amp; Jux, envoyez votre cadeau par Mobile Money, directement depuis votre téléphone.
               </p>
 
-              <div className="inv-gift-grid">
-                {GIFT_OPTIONS.map((option) => (
-                  <button
-                    type="button"
-                    key={option.id}
-                    className="inv-gift-option"
-                    onClick={() => openGiftModal(option.id)}
-                  >
-                    <span className="inv-gift-sub">{option.subtitle}</span>
-                    <h3>{option.title}</h3>
-                    <p>{option.description}</p>
-                    <span className="inv-gift-link">
-                      {option.suggestion}
-                      <ArrowUpRight size={14} />
-                    </span>
-                  </button>
-                ))}
-              </div>
+              <GiftSection
+                config={DEMO_GIFTS}
+                couple="Priscy & Jux"
+                occasion="cérémonie de dot"
+                variant="demo"
+                showHeader={false}
+              />
             </div>
           </div>
         </section>
@@ -1318,74 +1297,6 @@ export default function TraditionalDemo() {
         onClose={() => setLightboxIndex(null)}
         onChangeIndex={setLightboxIndex}
       />
-
-      {/* MODALE CADEAUX & CONTRIBUTIONS */}
-      {giftModalOptionId && (
-        <div
-          className="inv-modal-backdrop"
-          role="presentation"
-          onClick={() => setGiftModalOptionId(null)}
-        >
-          <div
-            className="inv-gift-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={activeGiftOption.title}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="inv-modal-close"
-              onClick={() => setGiftModalOptionId(null)}
-              aria-label="Fermer la fenêtre cadeaux"
-            >
-              <X size={18} />
-            </button>
-
-            <div className="inv-modal-icon">
-              <Gift size={22} />
-            </div>
-            <span className="inv-script">{activeGiftOption.subtitle}</span>
-            <h3>{activeGiftOption.title}</h3>
-            <p>{activeGiftOption.description}</p>
-
-            <div className="inv-modal-tabs">
-              {GIFT_OPTIONS.map((opt) => (
-                <button
-                  type="button"
-                  key={opt.id}
-                  className={opt.id === activeGiftOption.id ? 'is-active' : ''}
-                  onClick={() => {
-                    setGiftThankYou(false)
-                    setGiftModalOptionId(opt.id)
-                  }}
-                >
-                  {opt.title.split(' ')[0]}
-                </button>
-              ))}
-            </div>
-
-            {giftThankYou ? (
-              <div className="inv-modal-confirmed">
-                <Check size={16} />
-                <span>
-                  Merci pour votre délicate attention ! Les coordonnées (Mobile Money, virement ou
-                  liste) vous seront communiquées par la famille.
-                </span>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="inv-submit-btn"
-                onClick={() => setGiftThankYou(true)}
-              >
-                <span>Découvrir les modalités</span>
-                <ArrowUpRight size={15} />
-              </button>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   )
 }

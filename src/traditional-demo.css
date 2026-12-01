@@ -2163,67 +2163,6 @@
   color: var(--ink-soft);
 }
 
-.inv-gift-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
-  text-align: left;
-}
-
-.inv-gift-option {
-  border: 1px solid rgba(182, 128, 82, 0.22);
-  border-radius: 16px;
-  padding: 28px 24px;
-  background: rgba(255, 252, 248, 0.72);
-  display: flex;
-  flex-direction: column;
-  cursor: pointer;
-  text-align: left;
-  transition: transform 0.45s var(--ease-luxury), box-shadow 0.45s ease, border-color 0.35s ease, background 0.35s ease;
-}
-
-.inv-gift-option:hover {
-  transform: translateY(-6px);
-  background: #fffcf8;
-  border-color: rgba(182, 128, 82, 0.55);
-  box-shadow: 0 22px 48px rgba(84, 49, 29, 0.12);
-}
-
-.inv-gift-sub {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--caramel);
-}
-
-.inv-gift-option h3 {
-  font-family: var(--font-serif);
-  font-size: 26px;
-  font-weight: 500;
-  margin: 8px 0 10px;
-  color: var(--espresso);
-}
-
-.inv-gift-option p {
-  margin: 0 0 22px;
-  font-size: 13.5px;
-  line-height: 1.75;
-  color: var(--ink-soft);
-  flex: 1;
-}
-
-.inv-gift-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--bronze);
-}
-
 /* ==========================================================================
    SECTION 8 — CONFIRMATION DE PRÉSENCE (RSVP)
    ========================================================================== */
@@ -2572,8 +2511,7 @@
    LIGHTBOX PLEIN ÉCRAN & MODALE CADEAUX
    ========================================================================== */
 
-.lb-overlay,
-.inv-modal-backdrop {
+.lb-overlay {
   position: fixed;
   inset: 0;
   z-index: 70;
@@ -2721,106 +2659,6 @@
 }
 
 /* Gift Modal */
-.inv-modal-backdrop {
-  display: grid;
-  place-items: center;
-  padding: 20px;
-}
-
-.inv-gift-modal {
-  position: relative;
-  width: min(470px, 100%);
-  padding: 44px 34px 34px;
-  border-radius: 22px;
-  background: linear-gradient(155deg, #fffcf8, #f2e5d6);
-  color: var(--espresso);
-  text-align: center;
-  box-shadow: 0 32px 80px rgba(25, 11, 5, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-}
-
-.inv-modal-close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid rgba(133, 83, 51, 0.25);
-  background: transparent;
-  color: var(--bronze);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.inv-modal-icon {
-  width: 54px;
-  height: 54px;
-  margin: 0 auto 12px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: rgba(223, 200, 173, 0.4);
-  color: var(--bronze);
-}
-
-.inv-gift-modal h3 {
-  font-family: var(--font-serif);
-  font-size: 32px;
-  font-weight: 400;
-  margin: 6px 0 12px;
-}
-
-.inv-gift-modal p {
-  margin: 0 0 22px;
-  font-size: 14px;
-  line-height: 1.75;
-  color: var(--ink-soft);
-}
-
-.inv-modal-tabs {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 22px;
-}
-
-.inv-modal-tabs button {
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(133, 83, 51, 0.25);
-  background: transparent;
-  color: var(--ink-soft);
-  font-size: 11.5px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.25s ease;
-}
-
-.inv-modal-tabs button.is-active {
-  background: var(--bronze);
-  border-color: var(--bronze);
-  color: #fffaf3;
-}
-
-.inv-modal-confirmed {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  text-align: left;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: rgba(182, 128, 82, 0.14);
-  color: var(--bronze);
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.inv-modal-confirmed svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-}
 
 /* ==========================================================================
    KEYFRAMES
@@ -2917,8 +2755,7 @@
     grid-row: span 2;
   }
 
-  .inv-info-ribbon,
-  .inv-gift-grid {
+  .inv-info-ribbon {
     grid-template-columns: 1fr;
   }
 
@@ -3852,7 +3689,6 @@
   }
 }
 
-
 /* Dress code: the guests' real outfit photos lead the section */
 .inv-dress-content .inv-outfit-gallery {
   margin: 4px 0 22px;
@@ -4000,5 +3836,70 @@
 
   .inv-story-caption-glass strong {
     font-size: 18px;
+  }
+}
+
+/* ---------- « Offrir un cadeau » in the fixed navigation ---------- */
+.inv-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inv-nav-pill.inv-nav-gift,
+.inv-nav.is-scrolled .inv-nav-pill.inv-nav-gift {
+  border-color: transparent;
+  background: linear-gradient(135deg, #f3e4d1, #dfc2a0);
+  color: var(--espresso);
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(45, 22, 12, 0.18);
+}
+
+.inv-nav-pill.inv-nav-gift:hover {
+  background: linear-gradient(135deg, #f7ebdb, #e6cba9);
+}
+
+@media (max-width: 640px) {
+  .inv-nav-pill.inv-nav-gift {
+    padding: 9px 13px;
+    letter-spacing: 0.06em;
+  }
+}
+
+/* The gift module sits inside the centred sanctuary card */
+.inv-gift-sanctuary .gift {
+  margin-top: clamp(26px, 4vw, 40px);
+}
+
+.inv-gift-section {
+  scroll-margin-top: 64px;
+}
+
+/* With « Offrir un cadeau » in the bar, the section links need a little more width */
+@media (max-width: 1180px) {
+  .inv-nav-links {
+    gap: 18px;
+  }
+
+  .inv-nav-links a {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 1100px) {
+  .inv-nav-links {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  /* Give the gift module the full width of the phone */
+  .inv-gift-section .inv-container {
+    padding-inline: 12px;
+  }
+
+  .inv-gift-sanctuary {
+    padding: 44px 12px 20px;
+    border-radius: 22px;
   }
 }
