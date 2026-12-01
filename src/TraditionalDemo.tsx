@@ -67,7 +67,7 @@ export default function TraditionalDemo() {
             <span className="trad-envelope-flap" /><span className="trad-envelope-seal"><Heart size={20} fill="currentColor"/></span>
           </button>
           <p className="trad-envelope-hint">TOUCHEZ LE SCEAU POUR DÉCOUVRIR</p>
-        </div>
+        </div>}
         <div className="trad-hero-shade" />
         <div className="trad-hero-content">
           <span className="trad-overline"><Sparkles size={13}/> UNE HISTOIRE, DEUX FAMILLES <Sparkles size={13}/></span>
