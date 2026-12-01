@@ -139,16 +139,17 @@
 .gift-op-logo {
   display: block;
   width: 100%;
+  max-width: 64px;
   height: auto;
   aspect-ratio: 2 / 1;
-  border-radius: 9px;
+  border-radius: 7px;
   object-fit: cover;
 }
 
-/* Tiles that show a logo: the logo is the whole tile */
+/* Tiles that show a logo: a discreet logo, centred, on a light tile */
 .gift-operator:has(.gift-op-logo) {
   min-height: 0;
-  padding: 5px;
+  padding: 7px 6px;
 }
 
 .gift-op-mini-logo {
@@ -504,6 +505,37 @@
 .gift-whatsapp:focus-visible {
   outline: 2px solid #1f8f55;
   outline-offset: 3px;
+}
+
+.gift-shot-send {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 8px;
+  padding: 12px 16px;
+  border-radius: 999px;
+  border: 1px solid #1f8f55;
+  background: transparent;
+  color: #1a7a48;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gift-shot-send:focus-visible {
+  outline: 2px solid #1f8f55;
+  outline-offset: 3px;
+}
+
+.gift-hint {
+  margin: 8px 2px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--gift-muted);
+  text-align: center;
 }
 
 .gift-text-link {

@@ -27,11 +27,10 @@ export interface GiftSectionProps {
 
 type ShareStatus =
   | { kind: 'idle' }
-  | { kind: 'shared' }
-  | { kind: 'cancelled' }
-  | { kind: 'share-failed' }
-  | { kind: 'opened' }
-  | { kind: 'opened-attach-manually' }
+  | { kind: 'message-opened' }
+  | { kind: 'shot-shared' }
+  | { kind: 'shot-cancelled' }
+  | { kind: 'shot-failed' }
 
 /** Can this browser hand an image file to the native share sheet (and so to WhatsApp)? */
 function canShareFile(file: File | null) {
@@ -137,25 +136,32 @@ export function GiftSection({ config, couple, occasion = 'mariage', variant = 'c
   const text = buildGiftMessage({ couple, occasion, amount, operator: channel.operator, message, guestName })
   const fileShareable = canShareFile(file)
 
-  const onContinue = async () => {
-    if (file && fileShareable) {
-      try {
-        await navigator.share({ files: [file], text })
-        // The browser confirms the share sheet completed; it cannot tell us WhatsApp sent it.
-        setStatus({ kind: 'shared' })
-        releaseFile()
-      } catch (err) {
-        setStatus({ kind: (err as DOMException)?.name === 'AbortError' ? 'cancelled' : 'share-failed' })
-      }
-      return
-    }
+  // A website cannot open a WhatsApp chat with an image attached: wa.me links carry text
+  // only, and files can only travel through the system share sheet (where WhatsApp asks which
+  // chat to use). So the message and the screenshot are two separate, reliable steps.
+  const directChat = Boolean(config.whatsappNumber)
+
+  /** Step 1 — opens the couple's chat directly (when their number is set) with the message ready. */
+  const sendMessage = () => {
     window.open(whatsappUrl(text, config.whatsappNumber), '_blank', 'noopener,noreferrer')
-    setStatus({ kind: file ? 'opened-attach-manually' : 'opened' })
+    setStatus({ kind: 'message-opened' })
   }
 
-  const openWithoutFile = () => {
-    window.open(whatsappUrl(text, config.whatsappNumber), '_blank', 'noopener,noreferrer')
-    setStatus({ kind: file ? 'opened-attach-manually' : 'opened' })
+  /**
+   * Step 2 — shares the screenshot alone: WhatsApp on iPhone drops the image when text and file
+   * are shared together. The message is copied too, so it can be pasted as a caption.
+   */
+  const sendScreenshot = async () => {
+    if (!file || !fileShareable) return
+    void copyText(text)
+    try {
+      await navigator.share({ files: [file] })
+      // The browser only confirms the share sheet completed, not that WhatsApp sent it.
+      setStatus({ kind: 'shot-shared' })
+      releaseFile()
+    } catch (err) {
+      setStatus({ kind: (err as DOMException)?.name === 'AbortError' ? 'shot-cancelled' : 'shot-failed' })
+    }
   }
 
   return (
@@ -303,31 +309,39 @@ export function GiftSection({ config, couple, occasion = 'mariage', variant = 'c
               )}
               {file && !fileShareable && (
                 <p className="gift-note">
-                  Votre navigateur ne peut pas joindre la capture automatiquement : WhatsApp s’ouvrira avec votre message,
-                  ajoutez-y la capture avec le trombone.
+                  Votre navigateur ne peut pas envoyer la capture lui-même : dans la discussion WhatsApp, ajoutez-la avec
+                  le trombone 📎.
                 </p>
               )}
             </div>
 
-            <button type="button" className="gift-whatsapp" onClick={onContinue}>
+            <button type="button" className="gift-whatsapp" onClick={sendMessage}>
               <MessageCircle size={18} />
-              <span>{file && fileShareable ? 'Partager sur WhatsApp' : 'Continuer sur WhatsApp'}</span>
+              <span>Envoyer le message aux mariés</span>
             </button>
             {file && fileShareable && (
-              <button type="button" className="gift-text-link" onClick={openWithoutFile}>
-                Ouvrir WhatsApp sans la capture
+              <button type="button" className="gift-shot-send" onClick={sendScreenshot}>
+                <ImagePlus size={17} />
+                <span>Envoyer la capture</span>
               </button>
+            )}
+            {file && fileShareable && (
+              <p className="gift-hint">
+                WhatsApp vous demandera où envoyer l’image : choisissez la discussion de {couple}. Le message est aussi
+                copié pour le coller en légende.
+              </p>
             )}
 
             <p className="gift-status" role="status">
-              {status.kind === 'shared' &&
-                'Le partage a été transmis à l’application choisie. Vérifiez dans WhatsApp que votre message est bien parti.'}
-              {status.kind === 'cancelled' && 'Partage annulé : rien n’a été envoyé.'}
-              {status.kind === 'share-failed' &&
-                'Le partage n’a pas pu s’ouvrir. Utilisez « Ouvrir WhatsApp sans la capture » puis ajoutez-la manuellement.'}
-              {status.kind === 'opened' && 'WhatsApp s’ouvre avec votre message : il ne reste qu’à appuyer sur Envoyer.'}
-              {status.kind === 'opened-attach-manually' &&
-                'WhatsApp s’ouvre avec votre message. Pensez à y joindre votre capture avant d’envoyer.'}
+              {status.kind === 'message-opened' &&
+                (directChat
+                  ? 'La discussion avec les mariés s’ouvre, votre message est prêt : appuyez sur Envoyer.'
+                  : 'WhatsApp s’ouvre avec votre message : choisissez la discussion des mariés puis envoyez.')}
+              {status.kind === 'shot-shared' &&
+                'Capture transmise à WhatsApp. Vérifiez qu’elle est bien partie dans la discussion des mariés.'}
+              {status.kind === 'shot-cancelled' && 'Envoi de la capture annulé : rien n’a été envoyé.'}
+              {status.kind === 'shot-failed' &&
+                'Le partage n’a pas pu s’ouvrir : ajoutez la capture dans la discussion avec le trombone 📎.'}
             </p>
           </div>
         )}

@@ -278,5 +278,6 @@ export const DEMO_GIFTS: GiftConfig = {
     { operator: 'moov', phone: '0195000002', accountName: 'PRISCY & JUX' },
     { operator: 'celtiis', phone: '0140000003', accountName: 'PRISCY & JUX' },
   ],
-  whatsappNumber: null,
+  // Opens the confirmation directly in this WhatsApp chat (Benin 10-digit format: 229 01 97 17 81 05).
+  whatsappNumber: '2290197178105',
 }
