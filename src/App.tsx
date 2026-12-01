@@ -31,6 +31,7 @@ function App() {
   }, [])
   if (checking) return <div className="auth-loading">Chargement de votre espace sécurisé…</div>
   return <Routes>
+    <Route path="/demo/priscy-jux" element={<TraditionalDemo />} />
     <Route path="/i/:slug" element={<InvitationPage />} />
     <Route path="/login" element={session ? <Navigate to="/" replace /> : <LoginPage />} />
     <Route path="/reset-password" element={session ? <PasswordResetPage /> : <Navigate to="/login" replace />} />
