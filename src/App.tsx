@@ -3,7 +3,7 @@ import { Link, Navigate, Route, Routes, useNavigate, useParams, useLocation } fr
 import { ArrowUpRight, ArrowLeft, CalendarDays, Check, Copy, Eye, LayoutDashboard, LogOut, MapPin, Plus, Users, X, Pencil, Send, Search } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import ClientsPage from './ClientsPage'
+import ClientsPage from './ClientsPage'\nimport TraditionalDemo from './TraditionalDemo'
 
 type EventRow = {
   id: string; title: string; event_type: string; hosts: string | null; event_date: string | null
