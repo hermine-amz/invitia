@@ -9,6 +9,16 @@ export type GiftOperatorId = 'mtn' | 'moov' | 'celtiis'
 
 export const GIFT_OPERATOR_IDS: GiftOperatorId[] = ['mtn', 'moov', 'celtiis']
 
+/**
+ * Official operator logos, served from /public/operators/. Set a path once the file is in
+ * place; until then the operator is shown with a coloured badge (no broken image, no 404).
+ */
+export const GIFT_LOGOS: Partial<Record<GiftOperatorId, string>> = {
+  // mtn: '/operators/mtn.png',
+  // moov: '/operators/moov.png',
+  // celtiis: '/operators/celtiis.png',
+}
+
 export const GIFT_OPERATORS: Record<
   GiftOperatorId,
   { label: string; short: string; accent: string; accentInk: string }

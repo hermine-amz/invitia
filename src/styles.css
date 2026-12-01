@@ -231,3 +231,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#b49a7e!import
     backdrop-filter:blur(18px);
   }
 }
+
+/* Public invitation: 16px fields on phones so iOS does not zoom (and shift) the page on focus */
+@media (max-width: 700px) {
+  .invite-page input,
+  .invite-page textarea,
+  .invite-page select {
+    font-size: 16px;
+  }
+}

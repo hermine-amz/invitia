@@ -46,10 +46,22 @@ create table if not exists public.invitation_gift_settings (
   constraint gift_at_least_one_operator check (not enabled or mtn_enabled or moov_enabled or celtiis_enabled)
 );
 
+-- Self-contained updated_at trigger (does not depend on any other migration).
+create or replace function public.set_invitation_gift_settings_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at = pg_catalog.now();
+  return new;
+end;
+$$;
+
 drop trigger if exists invitation_gift_settings_set_updated_at on public.invitation_gift_settings;
 create trigger invitation_gift_settings_set_updated_at
 before update on public.invitation_gift_settings
-for each row execute function public.set_invitation_event_updated_at();
+for each row execute function public.set_invitation_gift_settings_updated_at();
 
 alter table public.invitation_gift_settings enable row level security;
 

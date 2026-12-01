@@ -3903,3 +3903,44 @@
     border-radius: 22px;
   }
 }
+
+/* iOS zooms the whole page when a field under 16px is focused, which then lets the page
+   slide sideways. Keep every invitation field at 16px on phones. */
+@media (max-width: 700px) {
+  .inv-demo input,
+  .inv-demo textarea,
+  .inv-demo select {
+    font-size: 16px;
+  }
+}
+
+/* Compact gift card inside the sanctuary */
+.inv-gift-sanctuary .gift {
+  margin-top: clamp(18px, 3vw, 28px);
+}
+
+@media (max-width: 640px) {
+  .inv-gift-section {
+    padding: 64px 0;
+  }
+
+  .inv-gift-medallion {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 16px;
+  }
+
+  .inv-gift-sanctuary h2 {
+    font-size: clamp(32px, 9vw, 40px);
+    margin: 6px 0 10px;
+  }
+
+  .inv-gift-sanctuary .inv-script {
+    font-size: 26px;
+  }
+
+  .inv-gift-intro {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+}

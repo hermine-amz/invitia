@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Check, Copy, ImagePlus, MessageCircle, X } from 'lucide-react'
+import { Check, ChevronDown, Copy, ImagePlus, MessageCircle, X } from 'lucide-react'
 import {
+  GIFT_LOGOS,
   GIFT_OPERATORS,
   buildGiftMessage,
   copyablePhone,
@@ -80,6 +81,8 @@ export function GiftSection({ config, couple, occasion = 'mariage', variant = 'c
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [status, setStatus] = useState<ShareStatus>({ kind: 'idle' })
+  // The confirmation tools stay folded until the guest has actually sent their gift.
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const copyTimer = useRef(0)
   const uid = useId()
@@ -163,163 +166,173 @@ export function GiftSection({ config, couple, occasion = 'mariage', variant = 'c
           <h2>
             Un geste, <em>de tout cœur.</em>
           </h2>
-          <p>
-            Votre présence est notre plus beau cadeau. Si vous souhaitez nous gâter, vous pouvez envoyer votre présent
-            par Mobile Money, directement depuis votre téléphone.
-          </p>
+          <p>Votre présence est notre plus beau cadeau. Pour nous gâter, envoyez votre présent par Mobile Money.</p>
         </header>
       )}
 
-      <ol className="gift-steps" aria-label="Comment offrir votre cadeau">
-        <li><span>1</span>Choisissez votre opérateur</li>
-        <li><span>2</span>Envoyez depuis votre application</li>
-        <li><span>3</span>Prévenez les mariés</li>
-      </ol>
-
-      <div className="gift-layout">
-        <div className="gift-pay">
-          <div className="gift-operators" role="radiogroup" aria-label="Opérateur Mobile Money">
-            {channels.map((c) => {
-              const m = GIFT_OPERATORS[c.operator]
-              const active = c.operator === channel.operator
-              return (
-                <button
-                  key={c.operator}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  className={`gift-operator ${active ? 'is-active' : ''}`}
-                  style={{ ['--op-accent' as string]: m.accent, ['--op-ink' as string]: m.accentInk }}
-                  onClick={() => {
-                    setSelected(c.operator)
-                    setCopied(false)
-                  }}
-                >
-                  <span className="gift-op-badge" aria-hidden="true">{m.short}</span>
-                  <span className="gift-operator-label">{m.label}</span>
-                  {active && <Check className="gift-operator-check" size={15} aria-hidden="true" />}
-                </button>
-              )
-            })}
-          </div>
-
-          <div
-            className="gift-details"
-            key={channel.operator}
-            style={{ ['--op-accent' as string]: meta.accent, ['--op-ink' as string]: meta.accentInk }}
-            aria-live="polite"
-          >
-            <span className="gift-details-operator">
-              <i aria-hidden="true" />
-              {meta.label}
-            </span>
-            <span className="gift-details-label">Numéro {meta.short}</span>
-            <strong className="gift-number">{formatPhone(channel.phone)}</strong>
-            <span className="gift-details-label">Nom à trouver</span>
-            <strong className="gift-account">{channel.accountName}</strong>
-            <button type="button" className={`gift-copy ${copied ? 'is-copied' : ''}`} onClick={onCopy}>
-              {copied ? <Check size={16} /> : <Copy size={16} />}
-              <span>{copied ? 'Numéro copié' : 'Copier le numéro'}</span>
-            </button>
-            <span className="gift-visually-hidden" role="status">
-              {copied ? `Numéro ${meta.short} copié dans le presse-papiers` : ''}
-            </span>
-          </div>
+      <div className="gift-card">
+        <div className="gift-operators" role="radiogroup" aria-label="Opérateur Mobile Money">
+          {channels.map((c) => {
+            const m = GIFT_OPERATORS[c.operator]
+            const logo = GIFT_LOGOS[c.operator]
+            const active = c.operator === channel.operator
+            return (
+              <button
+                key={c.operator}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                aria-label={m.label}
+                className={`gift-operator ${active ? 'is-active' : ''}`}
+                style={{ ['--op-accent' as string]: m.accent, ['--op-ink' as string]: m.accentInk }}
+                onClick={() => {
+                  setSelected(c.operator)
+                  setCopied(false)
+                }}
+              >
+                {logo ? (
+                  <>
+                    <img className="gift-op-logo" src={logo} alt="" />
+                    <span className="gift-operator-name">{m.short}</span>
+                  </>
+                ) : (
+                  // No official logo yet: the coloured badge alone names the operator.
+                  <span className="gift-op-badge is-large" aria-hidden="true">{m.short}</span>
+                )}
+              </button>
+            )
+          })}
         </div>
 
-        <div className="gift-confirm">
-          <h3>Après votre envoi</h3>
-          <p className="gift-confirm-lead">
-            Laissez un mot aux mariés : nous préparons le message WhatsApp pour vous.
-          </p>
-
-          <div className="gift-fields">
-            <label>
-              <span className="gift-label">Montant <small>(facultatif)</small></span>
-              <span className="gift-amount">
-                <input
-                  inputMode="numeric"
-                  placeholder="10 000"
-                  value={formatAmount(amount)}
-                  maxLength={15}
-                  onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 12))}
-                />
-                <span>FCFA</span>
-              </span>
-            </label>
-            <label>
-              <span className="gift-label">Votre nom <small>(facultatif)</small></span>
-              <input value={guestName} maxLength={80} placeholder="Prénom et nom" onChange={(e) => setGuestName(e.target.value)} />
-            </label>
-            <label className="gift-field-wide">
-              <span className="gift-label">Un petit mot <small>(facultatif)</small></span>
-              <textarea
-                rows={3}
-                maxLength={500}
-                placeholder="Je vous souhaite beaucoup de bonheur !"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-              />
-            </label>
+        <div
+          className="gift-details"
+          key={channel.operator}
+          style={{ ['--op-accent' as string]: meta.accent, ['--op-ink' as string]: meta.accentInk }}
+          aria-live="polite"
+        >
+          <div className="gift-details-main">
+            <span className="gift-details-label">{meta.label}</span>
+            <strong className="gift-number">{formatPhone(channel.phone)}</strong>
+            <span className="gift-account">
+              Nom à trouver : <strong>{channel.accountName}</strong>
+            </span>
           </div>
+          <button type="button" className={`gift-copy ${copied ? 'is-copied' : ''}`} onClick={onCopy}>
+            {copied ? <Check size={16} /> : <Copy size={16} />}
+            <span>{copied ? 'Copié' : 'Copier le numéro'}</span>
+          </button>
+          <span className="gift-visually-hidden" role="status">
+            {copied ? `Numéro ${meta.short} copié dans le presse-papiers` : ''}
+          </span>
+        </div>
 
-          <div className="gift-shot">
-            <input
-              ref={fileInput}
-              id={`${uid}-shot`}
-              type="file"
-              accept="image/*"
-              className="gift-visually-hidden"
-              onChange={onPickFile}
-            />
-            {preview && file ? (
-              <div className="gift-shot-preview">
-                <img src={preview} alt="Aperçu de votre capture d’écran" />
-                <span>
-                  <strong>Capture jointe</strong>
-                  <small>Elle reste sur votre téléphone.</small>
+        <button
+          type="button"
+          className={`gift-confirm-toggle ${confirmOpen ? 'is-open' : ''}`}
+          aria-expanded={confirmOpen}
+          aria-controls={`${uid}-confirm`}
+          onClick={() => setConfirmOpen((o) => !o)}
+        >
+          <span>J’ai envoyé mon cadeau</span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </button>
+
+        {confirmOpen && (
+          <div className="gift-confirm" id={`${uid}-confirm`}>
+            <div className="gift-fields">
+              <label>
+                <span className="gift-label">
+                  Montant <small>(facultatif)</small>
                 </span>
-                <button type="button" className="gift-shot-remove" onClick={releaseFile} aria-label="Retirer la capture">
-                  <X size={16} />
-                </button>
-              </div>
-            ) : (
-              <label htmlFor={`${uid}-shot`} className="gift-shot-pick">
-                <ImagePlus size={18} />
-                <span>
-                  Joindre une capture du transfert <small>(facultatif)</small>
+                <span className="gift-amount">
+                  <input
+                    inputMode="numeric"
+                    placeholder="10 000"
+                    value={formatAmount(amount)}
+                    maxLength={15}
+                    onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                  />
+                  <span>FCFA</span>
                 </span>
               </label>
-            )}
-            {file && !fileShareable && (
-              <p className="gift-note">
-                Votre navigateur ne permet pas d’envoyer la capture automatiquement. WhatsApp s’ouvrira avec votre message :
-                ajoutez-y la capture avec le trombone avant d’envoyer.
-              </p>
-            )}
-          </div>
+              <label>
+                <span className="gift-label">
+                  Votre nom <small>(facultatif)</small>
+                </span>
+                <input value={guestName} maxLength={80} placeholder="Prénom et nom" onChange={(e) => setGuestName(e.target.value)} />
+              </label>
+              <label className="gift-field-wide">
+                <span className="gift-label">
+                  Un petit mot <small>(facultatif)</small>
+                </span>
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  placeholder="Je vous souhaite beaucoup de bonheur !"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                />
+              </label>
+            </div>
 
-          <button type="button" className="gift-whatsapp" onClick={onContinue}>
-            <MessageCircle size={18} />
-            <span>{file && fileShareable ? 'Partager sur WhatsApp' : 'Continuer sur WhatsApp'}</span>
-          </button>
-          {file && fileShareable && (
-            <button type="button" className="gift-text-link" onClick={openWithoutFile}>
-              Ouvrir WhatsApp sans la capture
+            <div className="gift-shot">
+              <input
+                ref={fileInput}
+                id={`${uid}-shot`}
+                type="file"
+                accept="image/*"
+                className="gift-visually-hidden"
+                onChange={onPickFile}
+              />
+              {preview && file ? (
+                <div className="gift-shot-preview">
+                  <img src={preview} alt="Aperçu de votre capture d’écran" />
+                  <span>
+                    <strong>Capture jointe</strong>
+                    <small>Elle reste sur votre téléphone.</small>
+                  </span>
+                  <button type="button" className="gift-shot-remove" onClick={releaseFile} aria-label="Retirer la capture">
+                    <X size={16} />
+                  </button>
+                </div>
+              ) : (
+                <label htmlFor={`${uid}-shot`} className="gift-shot-pick">
+                  <ImagePlus size={17} />
+                  <span>
+                    Joindre une capture <small>(facultatif)</small>
+                  </span>
+                </label>
+              )}
+              {file && !fileShareable && (
+                <p className="gift-note">
+                  Votre navigateur ne peut pas joindre la capture automatiquement : WhatsApp s’ouvrira avec votre message,
+                  ajoutez-y la capture avec le trombone.
+                </p>
+              )}
+            </div>
+
+            <button type="button" className="gift-whatsapp" onClick={onContinue}>
+              <MessageCircle size={18} />
+              <span>{file && fileShareable ? 'Partager sur WhatsApp' : 'Continuer sur WhatsApp'}</span>
             </button>
-          )}
+            {file && fileShareable && (
+              <button type="button" className="gift-text-link" onClick={openWithoutFile}>
+                Ouvrir WhatsApp sans la capture
+              </button>
+            )}
 
-          <p className="gift-status" role="status">
-            {status.kind === 'shared' &&
-              'Le partage a été transmis à l’application choisie. Vérifiez dans WhatsApp que votre message est bien parti.'}
-            {status.kind === 'cancelled' && 'Partage annulé : rien n’a été envoyé.'}
-            {status.kind === 'share-failed' &&
-              'Le partage n’a pas pu s’ouvrir. Utilisez « Ouvrir WhatsApp sans la capture » puis ajoutez-la manuellement.'}
-            {status.kind === 'opened' && 'WhatsApp s’ouvre avec votre message : il ne reste qu’à appuyer sur Envoyer.'}
-            {status.kind === 'opened-attach-manually' &&
-              'WhatsApp s’ouvre avec votre message. Pensez à y joindre votre capture avant d’envoyer.'}
-          </p>
-        </div>
+            <p className="gift-status" role="status">
+              {status.kind === 'shared' &&
+                'Le partage a été transmis à l’application choisie. Vérifiez dans WhatsApp que votre message est bien parti.'}
+              {status.kind === 'cancelled' && 'Partage annulé : rien n’a été envoyé.'}
+              {status.kind === 'share-failed' &&
+                'Le partage n’a pas pu s’ouvrir. Utilisez « Ouvrir WhatsApp sans la capture » puis ajoutez-la manuellement.'}
+              {status.kind === 'opened' && 'WhatsApp s’ouvre avec votre message : il ne reste qu’à appuyer sur Envoyer.'}
+              {status.kind === 'opened-attach-manually' &&
+                'WhatsApp s’ouvre avec votre message. Pensez à y joindre votre capture avant d’envoyer.'}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   )

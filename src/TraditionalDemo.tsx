@@ -1085,8 +1085,8 @@ export default function TraditionalDemo() {
                 Un geste, <em>de tout cœur.</em>
               </h2>
               <p className="inv-gift-intro">
-                Votre présence est notre plus beau présent. Pour celles et ceux qui souhaitent gâter
-                Priscy &amp; Jux, envoyez votre cadeau par Mobile Money, directement depuis votre téléphone.
+                Votre présence est notre plus beau présent. Pour nous gâter, envoyez votre cadeau par
+                Mobile Money.
               </p>
 
               <GiftSection
