@@ -1,4 +1,5 @@
 {
+  // Cloudflare Workers deployment for the Invitia Vite single-page app.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "invitia",
   "compatibility_date": "2026-12-01",
