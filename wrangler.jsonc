@@ -3,8 +3,15 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "invitia",
   "compatibility_date": "2026-12-01",
+  // Workers Builds only installs dependencies before deploying, so Wrangler builds the
+  // app itself (tsc + vite → ./dist) before every deploy or preview.
+  "build": {
+    "command": "npm run build"
+  },
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Required by `wrangler preview`, which Workers Builds runs for non-production branches.
+  "previews": {}
 }
