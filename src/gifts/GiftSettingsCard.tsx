@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Check, Gift, Trash2 } from 'lucide-react'
 import {
+  GIFT_LOGOS,
   GIFT_OPERATOR_IDS,
   GIFT_OPERATORS,
   formatPhone,
@@ -225,7 +226,11 @@ export function GiftSettingsCard({ eventId, published }: { eventId: string; publ
                 >
                   <legend className="gift-visually-hidden">{meta.label}</legend>
                   <div className="gift-operator-head">
-                    <span className="gift-op-badge" aria-hidden="true">{meta.short}</span>
+                    {GIFT_LOGOS[id] ? (
+                      <img className="gift-op-mini-logo" src={GIFT_LOGOS[id]} alt="" width={320} height={160} />
+                    ) : (
+                      <span className="gift-op-badge" aria-hidden="true">{meta.short}</span>
+                    )}
                     <strong>{meta.label}</strong>
                     <input
                       type="checkbox"

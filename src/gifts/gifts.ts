@@ -10,13 +10,13 @@ export type GiftOperatorId = 'mtn' | 'moov' | 'celtiis'
 export const GIFT_OPERATOR_IDS: GiftOperatorId[] = ['mtn', 'moov', 'celtiis']
 
 /**
- * Official operator logos, served from /public/operators/. Set a path once the file is in
- * place; until then the operator is shown with a coloured badge (no broken image, no 404).
+ * Official operator logos (brand colours), served from /public/operators/.
+ * An operator without a logo falls back to a coloured badge.
  */
 export const GIFT_LOGOS: Partial<Record<GiftOperatorId, string>> = {
-  // mtn: '/operators/mtn.png',
-  // moov: '/operators/moov.png',
-  // celtiis: '/operators/celtiis.png',
+  mtn: '/operators/mtn.webp',
+  moov: '/operators/moov.webp',
+  celtiis: '/operators/celtiis.webp',
 }
 
 export const GIFT_OPERATORS: Record<

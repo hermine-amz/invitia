@@ -191,10 +191,8 @@ export function GiftSection({ config, couple, occasion = 'mariage', variant = 'c
                 }}
               >
                 {logo ? (
-                  <>
-                    <img className="gift-op-logo" src={logo} alt="" />
-                    <span className="gift-operator-name">{m.short}</span>
-                  </>
+                  // The logo names the operator; the button's aria-label reads it out.
+                  <img className="gift-op-logo" src={logo} alt="" width={320} height={160} />
                 ) : (
                   // No official logo yet: the coloured badge alone names the operator.
                   <span className="gift-op-badge is-large" aria-hidden="true">{m.short}</span>
