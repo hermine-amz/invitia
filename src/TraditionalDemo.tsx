@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUpRight, CalendarDays, Check, ChevronDown, Gift, Heart, MapPin, Music2, Sparkles, Users, X } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, CalendarDays, Check, ChevronDown, Gift, Heart, MapPin, Sparkles, Users, X } from 'lucide-react'
 import './traditional-demo.css'
 
 const photos = [
@@ -25,7 +25,6 @@ export default function TraditionalDemo() {
   const [guestName, setGuestName] = useState('')
   const [guestMessage, setGuestMessage] = useState('')
   const [sent, setSent] = useState(false)
-  const [musicOn, setMusicOn] = useState(false)
 
   const submitRsvp = (e: React.FormEvent) => {
     e.preventDefault()
@@ -38,9 +37,7 @@ export default function TraditionalDemo() {
     <header className="trad-nav">
       <a className="trad-wordmark" href="#top">invitia<span>.</span></a>
       <span className="trad-nav-label">UNE CÉLÉBRATION À DEUX FAMILLES</span>
-      <button className="trad-music" onClick={() => setMusicOn(v => !v)} aria-label="Activer ou désactiver la musique">
-        <Music2 size={15}/><span>{musicOn ? 'Son activé' : 'Ambiance'}</span><i className={musicOn ? 'is-playing' : ''}/>
-      </button>
+      <span className="trad-nav-label">INVITATION PRIVÉE</span>
     </header>
 
     <main id="top">
