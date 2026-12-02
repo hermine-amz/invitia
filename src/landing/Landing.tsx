@@ -37,29 +37,23 @@ const STEPS = [
   { n: '03', title: 'Vous partagez un seul lien', text: 'Envoyez-le sur WhatsApp et suivez les réponses de vos invités depuis votre espace.' },
 ]
 
-const OFFERS = [
-  {
-    name: 'Essentielle',
-    lead: 'L’élégance en un lien',
-    items: ['Page d’invitation personnalisée', 'Date, lieu et carte', 'Confirmations de présence', 'Lien prêt à partager'],
-  },
-  {
-    name: 'Signature',
-    lead: 'L’expérience complète',
-    featured: true,
-    items: ['Tout l’Essentielle', 'Ouverture animée & musique', 'Photos, portrait vidéo, film', 'Cadeaux Mobile Money', 'Dress code illustré'],
-  },
-  {
-    name: 'Sur mesure',
-    lead: 'Une création unique',
-    items: ['Direction artistique dédiée', 'Animations et 3D exclusives', 'Plusieurs cérémonies', 'Accompagnement jusqu’au jour J'],
-  },
+/** One all-inclusive offer; the price is given on WhatsApp. */
+const OFFER_ITEMS = [
+  'Invitation unique, créée à votre image',
+  'Ouverture animée et votre musique',
+  'Date, lieu, carte et ajout au calendrier',
+  'Photos, portrait vidéo et film',
+  'Dress code illustré',
+  'Cadeaux Mobile Money',
+  'Confirmations de présence en direct',
+  'Lien privé de suivi des réponses pour les mariés',
+  'Retouches incluses avant l’envoi',
 ]
 
 const FAQ = [
   { q: 'Mes invités doivent-ils installer une application ?', a: 'Non. L’invitation s’ouvre comme une page web, sur n’importe quel téléphone, directement depuis WhatsApp.' },
   { q: 'Pour quels événements ?', a: 'Mariages civils, religieux et traditionnels (dot), fiançailles, baptêmes, anniversaires, événements d’entreprise…' },
-  { q: 'En combien de temps est-elle prête ?', a: 'Comptez quelques jours selon l’offre choisie. Dites-nous votre date : nous nous organisons pour la respecter.' },
+  { q: 'En combien de temps est-elle prête ?', a: 'Comptez quelques jours selon votre projet. Dites-nous votre date : nous nous organisons pour la respecter.' },
   { q: 'Comment reçois-je les réponses ?', a: 'Chaque confirmation arrive dans votre espace Invitia, avec le nombre de personnes et les messages de vos invités.' },
   { q: 'Les cadeaux passent-ils par Invitia ?', a: 'Jamais. Vos invités envoient directement sur votre numéro Mobile Money ; Invitia n’encaisse rien.' },
 ]
@@ -90,7 +84,7 @@ export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
         <nav className="lp-nav-links" aria-label="Sections">
           <a href="#experience">L’expérience</a>
           <a href="#exemple">Exemple</a>
-          <a href="#offres">Offres</a>
+          <a href="#offre">L’offre</a>
           <a href="#faq">Questions</a>
         </nav>
         <div className="lp-nav-actions">
@@ -107,7 +101,7 @@ export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
         <div className="lp-hero-inner">
           <div className="lp-hero-copy">
             <p className="lp-eyebrow lp-rise">
-              <Sparkles size={13} /> Invitations digitales · Bénin & diaspora
+              <Sparkles size={13} /> Invitations digitales
             </p>
             <h1 className="lp-rise lp-d1">
               Votre plus beau jour,
@@ -221,35 +215,32 @@ export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
         </ol>
       </section>
 
-      {/* OFFRES */}
-      <section className="lp-section lp-section-tint" id="offres">
+      {/* OFFRE */}
+      <section className="lp-section lp-section-tint" id="offre">
         <div className="lp-head">
-          <p className="lp-kicker">Nos offres</p>
-          <h2>Une formule pour chaque célébration.</h2>
-          <p className="lp-head-note">Tarif communiqué sur WhatsApp selon votre événement.</p>
+          <p className="lp-kicker">Notre offre</p>
+          <h2>Une seule formule, tout compris.</h2>
         </div>
-        <div className="lp-offers">
-          {OFFERS.map((o) => (
-            <article key={o.name} className={`lp-offer ${o.featured ? 'is-featured' : ''}`}>
-              {o.featured && <span className="lp-offer-badge">La plus choisie</span>}
-              <h3>{o.name}</h3>
-              <p className="lp-offer-lead">{o.lead}</p>
-              <ul>
-                {o.items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-              <a
-                href={orderLink(`Bonjour Invitia ✨ Je suis intéressé(e) par l’offre ${o.name} pour mon événement.`)}
-                target="_blank"
-                rel="noreferrer"
-                className={`lp-btn ${o.featured ? 'lp-btn-light' : 'lp-btn-dark'}`}
-              >
-                Demander le tarif
-              </a>
-            </article>
-          ))}
-        </div>
+        <article className="lp-offer is-featured lp-offer-single">
+          <div className="lp-offer-intro">
+            <h3>Invitation Invitia</h3>
+            <p className="lp-offer-lead">Tout ce qu’il faut pour une invitation inoubliable, sans option cachée.</p>
+            <a
+              href={orderLink('Bonjour Invitia ✨ J’aimerais connaître le tarif de votre invitation digitale pour mon événement.')}
+              target="_blank"
+              rel="noreferrer"
+              className="lp-btn lp-btn-light"
+            >
+              <MessageCircle size={17} /> Demander le tarif sur WhatsApp
+            </a>
+            <p className="lp-offer-note">Nous vous répondons avec le tarif adapté à votre événement.</p>
+          </div>
+          <ul>
+            {OFFER_ITEMS.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </article>
       </section>
 
       {/* FAQ */}

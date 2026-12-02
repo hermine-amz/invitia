@@ -77,9 +77,32 @@ class MusicController {
    * Called once when the invitation mounts.
    */
   install() {
-    if (this.installed || typeof window === 'undefined') return
+    if (this.installed || typeof window === 'undefined') return () => {}
     this.installed = true
     UNLOCK_EVENTS.forEach((type) => window.addEventListener(type, this.onGesture, { capture: true, passive: true }))
+    return () => this.teardown()
+  }
+
+  /**
+   * The guest left the invitation (e.g. back to the landing page): silence the music at once
+   * and forget the session, so it only starts again when an envelope is opened.
+   */
+  private teardown() {
+    this.installed = false
+    UNLOCK_EVENTS.forEach((type) => window.removeEventListener(type, this.onGesture, { capture: true }))
+    window.clearTimeout(this.pauseTimer)
+    window.clearTimeout(this.verifyTimer)
+    cancelAnimationFrame(this.volumeRaf)
+    if (this.gain && this.ctx) {
+      this.gain.gain.cancelScheduledValues(this.ctx.currentTime)
+      this.gain.gain.value = 0
+    }
+    if (this.audio) {
+      this.audio.pause()
+      this.audio.currentTime = 0
+    }
+    this.firstFade = true
+    this.update({ started: false, playing: false, filmSound: false })
   }
 
   /** Runs synchronously inside the guest's gesture, which is what iOS requires. */
