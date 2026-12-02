@@ -21,7 +21,8 @@ Si aucun fichier personnalisé ne correspond au slug, Invitia affiche sa page d'
 Le composant reçoit ces propriétés :
 
 - `event` : informations de l'événement chargées depuis Supabase (id, title, hosts, event_date, venue_name, venue_address, maps_url, cover_image_url, gallery, schedule, design, settings).
-- `onRSVP(fullName, attendance)` : fonction à appeler pour enregistrer une réponse dans la table commune `invitation_guests`.
+- `onRSVP(fullName, attendance, details?)` : fonction à appeler pour enregistrer une réponse dans la table commune `invitation_guests`. `details` accepte `partySize` (1 à 20) et `message` (1000 caractères max). Elle renvoie `true` si la réponse est enregistrée.
+- `gifts` : coordonnées Mobile Money activées par les mariés dans le tableau de bord (`null` si les cadeaux sont désactivés).
 - `sent` : indique qu'une réponse a été enregistrée.
 - `error` : message d'erreur éventuel lors de l'enregistrement.
 

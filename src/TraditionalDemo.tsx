@@ -20,8 +20,9 @@ import {
   CEREMONY_SCHEDULE,
   COUPLE_PHOTOS,
   DRESS_SWATCHES,
-  EVENT,
   DEMO_GIFTS,
+  eventInfo,
+  type EventSource,
   HERO_PORTRAIT_POSTER,
   HERO_PORTRAIT_VIDEO,
   STORY_CHAPTERS,
@@ -32,6 +33,7 @@ import { EnvelopeIntro } from './demo/EnvelopeIntro'
 import { Envelope3D } from './demo/Envelope3D'
 import { FilmSection, type FilmSectionHandle } from './demo/FilmSection'
 import { GiftSection } from './gifts/GiftSection'
+import type { GiftConfig } from './gifts/gifts'
 import { LightboxModal } from './demo/LightboxModal'
 import { VineDivider } from './demo/VineDivider'
 import { detectTier, isTierForced, type Tier } from './demo/capabilities'
@@ -59,7 +61,29 @@ function decayVelocity() {
   director.scroll.velocity *= 0.92
 }
 
-export default function TraditionalDemo() {
+/**
+ * Optional real-event wiring. Without props this is the public demo (/demo/priscy-jux);
+ * src/clients/priscy-jux/Invitation.tsx passes the Supabase event so the same invitation
+ * shows the dashboard's date and venue, saves RSVPs and shows the couple's gift details.
+ */
+export interface TraditionalInvitationProps {
+  event?: EventSource | null
+  onRSVP?: (
+    fullName: string,
+    attendance: 'yes' | 'no',
+    details?: { partySize?: number; message?: string },
+  ) => Promise<boolean>
+  rsvpError?: string
+  /** undefined = demo details; null = gifts switched off for this event. */
+  gifts?: GiftConfig | null
+}
+
+const PARTY_SIZES: Record<string, number> = { '1 personne': 1, '2 personnes': 2, 'En famille': 3 }
+
+export default function TraditionalDemo({ event, onRSVP, rsvpError = '', gifts }: TraditionalInvitationProps = {}) {
+  const EVENT = eventInfo(event)
+  const giftConfig = gifts === undefined ? DEMO_GIFTS : gifts
+  const hasGifts = Boolean(giftConfig?.channels.length)
   const [tier] = useState<Tier>(() => detectTier())
   const [stageStatus, setStageStatus] = useState<StageStatus>('loading')
   const [envelopeMode, setEnvelopeMode] = useState<'3d' | 'css'>(() => (tier === 'none' ? 'css' : '3d'))
@@ -77,6 +101,7 @@ export default function TraditionalDemo() {
   const [guestCount, setGuestCount] = useState('1 personne')
   const [guestMessage, setGuestMessage] = useState('')
   const [rsvpSent, setRsvpSent] = useState(false)
+  const [rsvpSending, setRsvpSending] = useState(false)
 
   // Scroll & nav state
   const [scrolled, setScrolled] = useState(false)
@@ -90,6 +115,9 @@ export default function TraditionalDemo() {
 
   const selectedSwatch =
     DRESS_SWATCHES.find((item) => item.id === selectedSwatchId) ?? DRESS_SWATCHES[0]
+
+  // Every tap on the page can unlock / restart the music (iOS only allows sound in a gesture).
+  useEffect(() => music.install(), [])
 
   // The invitation belongs to the couple: their names in the tab, nothing else.
   useEffect(() => {
@@ -502,10 +530,23 @@ export default function TraditionalDemo() {
     }, 280)
   }
 
-  const submitRsvp = (e: React.FormEvent) => {
+  const submitRsvp = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!guestName.trim() || !rsvp) return
-    setRsvpSent(true)
+    if (!guestName.trim() || !rsvp || rsvpSending) return
+    if (!onRSVP) {
+      setRsvpSent(true)
+      return
+    }
+    // Real event: the answer is saved in Supabase; the seal is stamped only once it is stored.
+    setRsvpSending(true)
+    const coming = rsvp === 'yes'
+    const familyNote = coming && guestCount === 'En famille' ? '(Vient en famille)' : ''
+    const ok = await onRSVP(guestName.trim(), rsvp, {
+      partySize: coming ? PARTY_SIZES[guestCount] ?? 1 : 1,
+      message: [familyNote, guestMessage.trim()].filter(Boolean).join(' ') || undefined,
+    })
+    setRsvpSending(false)
+    if (ok) setRsvpSent(true)
   }
 
   return (
@@ -573,6 +614,7 @@ export default function TraditionalDemo() {
         </nav>
 
         <div className="inv-nav-actions">
+          {hasGifts && (
           <button
             type="button"
             className="inv-nav-pill inv-nav-gift"
@@ -581,6 +623,7 @@ export default function TraditionalDemo() {
             <Gift size={13} />
             <span>Offrir un cadeau</span>
           </button>
+          )}
         </div>
       </header>
 
@@ -882,12 +925,16 @@ export default function TraditionalDemo() {
                 <span className="inv-info-label">LA DATE</span>
                 <strong>{EVENT.dateLabel}</strong>
                 <p>
-                  Accueil des familles dès {EVENT.welcome} · Cérémonie à {EVENT.start}
+                  {EVENT.start
+                    ? `Accueil des familles dès ${EVENT.welcome} · Cérémonie à ${EVENT.start}`
+                    : 'Horaires communiqués prochainement'}
                 </p>
+                {EVENT.calendarLink && (
                 <a className="inv-info-link" href={EVENT.calendarLink} target="_blank" rel="noreferrer">
                   <CalendarDays size={14} />
                   <span>Ajouter à mon agenda</span>
                 </a>
+                )}
               </article>
 
               <article className="inv-info-cell">
@@ -914,6 +961,7 @@ export default function TraditionalDemo() {
             </div>
 
             {/* Carte du lieu */}
+            {EVENT.mapsEmbed && (
             <figure className="inv-venue-map inv-reveal">
               <iframe
                 title={`Plan d’accès — ${EVENT.venue}, ${EVENT.city}`}
@@ -934,6 +982,7 @@ export default function TraditionalDemo() {
                 </a>
               </figcaption>
             </figure>
+            )}
 
             {/* Programme interactif de la dot */}
             <div className="inv-schedule-wrap inv-reveal">
@@ -1074,6 +1123,7 @@ export default function TraditionalDemo() {
         </section>
 
         {/* SECTION 7 — ESPACE CADEAUX & CONTRIBUTIONS */}
+        {hasGifts && giftConfig && (
         <section className="inv-gift-section" id="cadeaux">
           <div className="inv-container">
             <div className="inv-gift-sanctuary inv-reveal">
@@ -1095,7 +1145,7 @@ export default function TraditionalDemo() {
               </p>
 
               <GiftSection
-                config={DEMO_GIFTS}
+                config={giftConfig}
                 couple="Priscy & Jux"
                 occasion="cérémonie de dot"
                 variant="demo"
@@ -1104,6 +1154,7 @@ export default function TraditionalDemo() {
             </div>
           </div>
         </section>
+        )}
 
         <VineDivider phase={2.6} />
 
@@ -1229,11 +1280,16 @@ export default function TraditionalDemo() {
                   <button
                     type="submit"
                     className="inv-submit-btn"
-                    disabled={!rsvp || !guestName.trim()}
+                    disabled={!rsvp || !guestName.trim() || rsvpSending}
                   >
-                    <span>Confirmer ma réponse</span>
+                    <span>{rsvpSending ? 'Envoi en cours…' : 'Confirmer ma réponse'}</span>
                     <ArrowUpRight size={16} />
                   </button>
+                  {rsvpError && !rsvpSending && (
+                    <p className="inv-rsvp-error" role="alert">
+                      {rsvpError}
+                    </p>
+                  )}
 
                   <small className="inv-form-disclaimer">
                     Vous pourrez modifier votre réponse à tout moment depuis cette invitation.

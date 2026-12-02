@@ -66,6 +66,74 @@ export const EVENT = {
     `&location=${encodeURIComponent(VENUE_QUERY)}`,
 }
 
+export type EventInfo = typeof EVENT
+
+/** The subset of a Supabase invitation_events row the invitation needs. */
+export interface EventSource {
+  event_date: string | null
+  venue_name: string | null
+  venue_address: string | null
+  maps_url: string | null
+}
+
+const pad = (n: number) => String(n).padStart(2, '0')
+const hhmm = (d: Date) => `${pad(d.getHours())}h${pad(d.getMinutes())}`
+const calendarStamp = (d: Date) =>
+  `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`
+
+/**
+ * Date, time and venue shown by the invitation, from the event edited in the dashboard.
+ * Times are shown in the guest's local time, exactly like the dashboard shows them.
+ * Without an event (the public demo), the fixed EVENT block is used.
+ */
+export function eventInfo(event?: EventSource | null): EventInfo {
+  if (!event) return EVENT
+  const date = event.event_date ? new Date(event.event_date) : null
+  const valid = date && !Number.isNaN(date.getTime()) ? date : null
+  const venue = event.venue_name?.trim() || 'Lieu communiqué prochainement'
+  const address = event.venue_address?.trim() || ''
+  const parts = address.split(',').map((x) => x.trim()).filter(Boolean)
+  const city = parts.length >= 2 ? parts[parts.length - 2] : parts[0] || event.venue_name?.trim() || ''
+  const query = [event.venue_name?.trim(), address].filter(Boolean).join(', ')
+
+  let dateLabel = 'Date communiquée prochainement'
+  let shortDate = 'DATE À VENIR'
+  let welcome = ''
+  let start = ''
+  let calendarLink = ''
+  if (valid) {
+    const long = valid.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    dateLabel = long.charAt(0).toUpperCase() + long.slice(1)
+    shortDate = valid.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase()
+    start = hhmm(valid)
+    // Families are welcomed half an hour before the ceremony starts.
+    const welcomeAt = new Date(valid.getTime() - 30 * 60 * 1000)
+    welcome = hhmm(welcomeAt)
+    const end = new Date(valid.getTime() + 7 * 60 * 60 * 1000)
+    calendarLink =
+      'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+      `&text=${encodeURIComponent('Cérémonie de dot — Priscy & Jux')}` +
+      `&dates=${calendarStamp(welcomeAt)}/${calendarStamp(end)}` +
+      `&details=${encodeURIComponent(`Accueil des familles dès ${welcome}, cérémonie à ${start}. Tenue : guipure blanche, gèlè rouge pour les femmes, fila rouge pour les hommes.`)}` +
+      (query ? `&location=${encodeURIComponent(query)}` : '')
+  }
+
+  return {
+    dateLabel,
+    shortDate,
+    welcome,
+    start,
+    city,
+    venue,
+    address,
+    mapsEmbed: query ? `https://www.google.com/maps?q=${encodeURIComponent(query)}&z=16&output=embed` : '',
+    mapsLink:
+      event.maps_url?.trim() ||
+      (query ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` : ''),
+    calendarLink,
+  }
+}
+
 export const COUPLE_VIDEO = '/couple/c0c9bb85cc1cd1429ba9e98af6e04835_720w.mp4'
 
 /**

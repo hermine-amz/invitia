@@ -198,7 +198,9 @@ export function Envelope3D({ ready, isOpen, onStartOpen, onComplete }: Envelope3
           onPointerCancel={release}
           onKeyDown={onKeyDown}
           onContextMenu={(e) => e.preventDefault()}
-          disabled={!ready || phase !== 'sealed'}
+          // Not `disabled`: iOS swallows the finger-lift on a disabled button, and that lift
+          // is the gesture that lets the music start. Handlers ignore input when not sealed.
+          aria-disabled={!ready || phase !== 'sealed'}
           aria-label="Maintenir le sceau de cire pour ouvrir l'enveloppe (ou appuyer sur Entrée)"
         >
           <svg viewBox="0 0 100 100" aria-hidden="true">

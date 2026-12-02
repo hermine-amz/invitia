@@ -3256,7 +3256,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.env3d-seal-hit:disabled {
+.env3d-seal-hit[aria-disabled="true"] {
   cursor: progress;
 }
 
@@ -3938,4 +3938,14 @@
 
 .inv-demo.is-android .inv-music-toggle {
   background-color: rgba(45, 26, 16, 0.9);
+}
+
+.inv-rsvp-error {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff1ef;
+  color: #a33d32;
+  font-size: 13px;
+  line-height: 1.5;
 }

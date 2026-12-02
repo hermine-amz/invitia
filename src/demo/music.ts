@@ -6,13 +6,13 @@ import { useSyncExternalStore } from 'react'
  * - Starts when the envelope is opened. Browsers only allow sound after a user gesture,
  *   and iOS requires `play()` to be called *inside* that gesture, so `prime()` is called on
  *   the guest's first touch of the seal (silently), and `start()` fades it in on opening.
- * - Fades use a Web Audio GainNode, because iOS ignores `HTMLMediaElement.volume`.
- *   iOS mutes Web Audio when the ring/silent switch is on, so the audio session is declared
- *   as "playback" (Safari 17+); older iOS falls back to a plain <audio> element, which the
- *   switch does not mute.
+ * - On iPhone/iPad a plain <audio> element is used: it plays through the silent switch and
+ *   needs no AudioContext (which iOS often leaves suspended). Elsewhere, fades use a Web
+ *   Audio GainNode.
  * - iOS only grants audio on some gestures (finger lifted, click, key), not when the finger
- *   lands. If playback is refused, it is retried on the guest's next such gesture — with the
- *   3D envelope, that is the moment they lift their finger from the seal.
+ *   lands. Every such gesture on the page unlocks the element (silently) and, once the
+ *   envelope is open, starts the music if it is not audible yet — with the 3D envelope,
+ *   that is the moment the guest lifts their finger from the seal.
  * - It stops while the dance film is playing with its own sound, while the guest has muted
  *   it, or while the tab is hidden; it fades back in when none of these apply any more.
  */
@@ -53,7 +53,7 @@ class MusicController {
   private gain: GainNode | null = null
   private pauseTimer = 0
   private verifyTimer = 0
-  private retryArmed = false
+  private installed = false
   private volumeRaf = 0
   private hidden = false
   private firstFade = true
@@ -72,8 +72,36 @@ class MusicController {
     this.listeners.forEach((l) => l())
   }
 
-  /** Call inside a user gesture (pointerdown / click / keydown). Unlocks audio on iOS. */
-  prime() {
+  /**
+   * Listen to every valid gesture on the page (capture phase, so nothing can swallow it).
+   * Called once when the invitation mounts.
+   */
+  install() {
+    if (this.installed || typeof window === 'undefined') return
+    this.installed = true
+    UNLOCK_EVENTS.forEach((type) => window.addEventListener(type, this.onGesture, { capture: true, passive: true }))
+  }
+
+  /** Runs synchronously inside the guest's gesture, which is what iOS requires. */
+  private onGesture = () => {
+    this.create()
+    const audio = this.audio
+    if (!audio) return
+    if (this.wantsPlay()) {
+      if (audio.paused || (this.ctx !== null && this.ctx.state !== 'running')) this.apply()
+      return
+    }
+    if (!this.snapshot.started && audio.paused) {
+      // Not opened yet: a silent play/pause inside the gesture lifts iOS's restriction on
+      // this element, so the music can start later without another tap.
+      this.ctx?.resume().catch(() => {})
+      audio.muted = true
+      audio.play().catch(() => {})
+      audio.pause()
+    }
+  }
+
+  private create() {
     if (typeof window === 'undefined') return
     if (!this.audio) {
       const audio = new Audio(SRC)
@@ -91,8 +119,8 @@ class MusicController {
           /* not supported */
         }
       }
-      // Without an audio session API, Web Audio on iOS would obey the silent switch.
-      const useWebAudio = !isIOS() || Boolean(nav.audioSession)
+      // iOS: plain element (plays through the silent switch, no suspended AudioContext).
+      const useWebAudio = !isIOS()
 
       const Ctor: AudioContextCtor | undefined =
         window.AudioContext ?? (window as unknown as { webkitAudioContext?: AudioContextCtor }).webkitAudioContext
@@ -116,6 +144,12 @@ class MusicController {
       }
       document.addEventListener('visibilitychange', this.onVisibility)
     }
+  }
+
+  /** Call inside a user gesture (pointerdown / click / keydown). Unlocks audio where allowed. */
+  prime() {
+    this.create()
+    if (!this.audio) return
     // Start silently inside the gesture, so later playback (after the hold, after the film)
     // is allowed without another tap.
     if (!this.snapshot.started) {
@@ -164,19 +198,6 @@ class MusicController {
     return started && !userMuted && !filmSound && !this.hidden
   }
 
-  /** Retry on the next valid gesture if the browser refused to start the sound. */
-  private armRetry() {
-    if (this.retryArmed) return
-    this.retryArmed = true
-    const retry = () => {
-      this.retryArmed = false
-      UNLOCK_EVENTS.forEach((type) => document.removeEventListener(type, retry, true))
-      // Runs synchronously inside the gesture, which is what iOS requires.
-      this.apply()
-    }
-    UNLOCK_EVENTS.forEach((type) => document.addEventListener(type, retry, true))
-  }
-
   private apply() {
     const audio = this.audio
     if (!audio) return
@@ -188,19 +209,16 @@ class MusicController {
       if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {})
       audio.muted = false
       if (audio.paused) {
-        audio.play().catch(() => {
-          this.update({ playing: false })
-          this.armRetry()
-        })
+        // If refused, the next gesture on the page retries (see onGesture).
+        audio.play().catch(() => this.update({ playing: false }))
       }
       this.fadeTo(VOLUME, this.firstFade ? FADE_IN_FIRST : FADE_IN)
       this.firstFade = false
       // iOS can leave the element paused or the audio context suspended without an error:
-      // check shortly after, and wait for the next gesture if sound is not really flowing.
+      // check shortly after; the next gesture retries if sound is not really flowing.
       this.verifyTimer = window.setTimeout(() => {
         if (!this.wantsPlay()) return
         const silent = audio.paused || (this.ctx !== null && this.ctx.state !== 'running')
-        if (silent) this.armRetry()
         this.update({ playing: !silent })
       }, 700)
     } else {

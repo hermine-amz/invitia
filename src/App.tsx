@@ -21,7 +21,8 @@ type GuestRow = { id: string; event_id: string; full_name: string; attendance: '
 
 export type InvitationAttendance = 'yes' | 'no' | 'maybe'
 export type InvitationEvent = { id: string; title: string; event_type?: string | null; hosts: string | null; event_date: string | null; venue_name: string | null; venue_address: string | null; maps_url: string | null; cover_image_url: string | null; gallery: unknown; schedule: unknown; design: Record<string, unknown> | null; settings: Record<string, unknown> | null }
-export type ClientInvitationProps = { event: InvitationEvent; onRSVP: (fullName: string, attendance: InvitationAttendance) => Promise<void>; sent: boolean; error: string; gifts?: GiftConfig | null }
+export type InvitationRSVPDetails = { partySize?: number; message?: string }
+export type ClientInvitationProps = { event: InvitationEvent; onRSVP: (fullName: string, attendance: InvitationAttendance, details?: InvitationRSVPDetails) => Promise<boolean>; sent: boolean; error: string; gifts?: GiftConfig | null }
 // Each folder in src/clients/<event-slug>/ can provide a fully bespoke public invitation page.
 const clientInvitationModules = import.meta.glob<{ default: React.ComponentType<ClientInvitationProps> }>('./clients/*/Invitation.tsx')
 
@@ -357,12 +358,15 @@ function InvitationPage() {
     }
     load()
   }, [slug])
-  const submitRSVP = async (fullName: string, response: InvitationAttendance) => {
-    if (!supabase || !event) return
+  const submitRSVP = async (fullName: string, response: InvitationAttendance, details?: InvitationRSVPDetails) => {
+    if (!supabase || !event) return false
     setError('')
-    const { error } = await supabase.from('invitation_guests').insert({ event_id: event.id, full_name: fullName.trim(), attendance: response })
-    if (error) setError('Votre réponse n’a pas pu être envoyée. Veuillez réessayer dans quelques instants.')
-    else setSent(true)
+    const partySize = Math.min(20, Math.max(1, Math.round(details?.partySize ?? 1)))
+    const message = details?.message?.trim().slice(0, 1000) || null
+    const { error } = await supabase.from('invitation_guests').insert({ event_id: event.id, full_name: fullName.trim().slice(0, 120), attendance: response, party_size: partySize, message })
+    if (error) { setError('Votre réponse n’a pas pu être envoyée. Veuillez réessayer dans quelques instants.'); return false }
+    setSent(true)
+    return true
   }
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
