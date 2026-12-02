@@ -1,0 +1,242 @@
+/* ==========================================================================
+   Invitia brand theme for the admin area (login + dashboard).
+   Loaded after styles.css: bordeaux #330A0A, crème #F9F4EB, or #B08D57.
+   Invitations (/i/…, /demo/…) and the couple page keep their own styles.
+   ========================================================================== */
+:root {
+  --brand-bdx: #330a0a;
+  --brand-bdx-2: #4a1414;
+  --brand-bdx-3: #5e1d1b;
+  --brand-cream: #f9f4eb;
+  --brand-cream-2: #f2e9db;
+  --brand-gold: #b08d57;
+  --brand-gold-soft: #d9bf91;
+  --ink: #2a1512;
+  --muted: #7d6a62;
+  --line: #eadfcf;
+  --accent: #330a0a;
+  --soft: #f2e9db;
+  --glass: rgba(255, 252, 246, 0.8);
+  --glass-border: rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 14px 38px rgba(51, 10, 10, 0.06);
+}
+
+body {
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 90% 0%, rgba(176, 141, 87, 0.12), transparent 40%),
+    linear-gradient(135deg, #fbf7f0 0%, var(--brand-cream) 100%);
+}
+
+/* Logo (replaces the old « i. » mark) */
+.brand-logo {
+  display: block;
+  height: 26px;
+  width: auto;
+}
+.sidebar .brand {
+  padding: 4px 8px;
+}
+
+/* ---------- Login & password pages ---------- */
+.auth-screen {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 70% at 85% 10%, rgba(176, 141, 87, 0.26), transparent 60%),
+    radial-gradient(80% 60% at 0% 100%, #4d1515, transparent 60%),
+    var(--brand-bdx);
+}
+.auth-screen::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(1400px, 160vw);
+  aspect-ratio: 3727 / 1081;
+  transform: translate(-50%, -50%);
+  background: url('/brand/invitia-creme.svg') center / contain no-repeat;
+  opacity: 0.04;
+  pointer-events: none;
+}
+.auth-card {
+  position: relative;
+  background: var(--brand-cream);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 26px;
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.35);
+}
+.auth-brand {
+  margin-bottom: 34px;
+}
+.auth-brand .brand-logo {
+  height: 30px;
+}
+.auth-card > .eyebrow {
+  color: var(--brand-gold);
+  letter-spacing: 0.18em;
+}
+.auth-card h1 {
+  font-family: 'Playfair Display', Georgia, serif;
+  color: var(--brand-bdx);
+  letter-spacing: -0.02em;
+}
+.auth-card > .muted {
+  color: var(--muted);
+}
+.auth-card label {
+  color: #5a4741;
+}
+.auth-card input {
+  background: #fffdf9;
+  border-color: var(--line);
+  border-radius: 12px;
+}
+.auth-card input:focus {
+  border-color: var(--brand-gold) !important;
+  box-shadow: 0 0 0 4px rgba(176, 141, 87, 0.16);
+}
+.auth-link {
+  color: var(--brand-bdx);
+  font-weight: 600;
+}
+.auth-foot {
+  border-top-color: var(--line);
+  color: var(--muted);
+}
+.auth-loading {
+  color: var(--muted);
+}
+
+/* ---------- Buttons ---------- */
+.primary-button {
+  background: var(--brand-bdx);
+  border: 1px solid var(--brand-bdx);
+  color: var(--brand-cream);
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(51, 10, 10, 0.18);
+}
+.primary-button:hover {
+  background: var(--brand-bdx-3);
+  box-shadow: 0 12px 26px rgba(51, 10, 10, 0.24);
+}
+.secondary-button {
+  color: var(--brand-bdx);
+  border-color: rgba(51, 10, 10, 0.14);
+}
+.secondary-button:hover {
+  border-color: var(--brand-gold);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--brand-gold) !important;
+  box-shadow: 0 0 0 4px rgba(176, 141, 87, 0.14);
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  background:
+    radial-gradient(120% 50% at 100% 0%, rgba(176, 141, 87, 0.18), transparent 60%),
+    var(--brand-bdx);
+  border-right: 0;
+  box-shadow: 8px 0 30px rgba(51, 10, 10, 0.12);
+  color: var(--brand-cream);
+}
+.workspace-label {
+  color: rgba(217, 191, 145, 0.75);
+}
+.nav-link {
+  color: rgba(249, 244, 235, 0.72);
+}
+.nav-link:hover {
+  background: rgba(249, 244, 235, 0.08);
+  color: var(--brand-cream);
+}
+.nav-link.active {
+  background: rgba(249, 244, 235, 0.12);
+  box-shadow: inset 3px 0 0 var(--brand-gold);
+  color: var(--brand-cream);
+}
+.sidebar .profile {
+  border-top-color: rgba(249, 244, 235, 0.12);
+}
+.sidebar .profile strong {
+  color: var(--brand-cream);
+}
+.sidebar .profile small {
+  color: rgba(249, 244, 235, 0.6);
+}
+.sidebar .avatar {
+  background: var(--brand-gold);
+  color: var(--brand-bdx);
+}
+.sidebar .icon-button {
+  color: rgba(249, 244, 235, 0.7);
+}
+.sidebar .icon-button:hover {
+  color: var(--brand-cream);
+}
+.mobile-scrim {
+  background: rgba(20, 4, 4, 0.5);
+}
+
+/* ---------- Top bar & headings ---------- */
+.topbar {
+  background: rgba(255, 252, 246, 0.72);
+  border-bottom-color: var(--line);
+}
+.breadcrumb strong,
+.breadcrumb a:hover {
+  color: var(--brand-bdx);
+}
+.status-dot {
+  background: #6fa580;
+}
+.avatar {
+  background: var(--brand-cream-2);
+  color: var(--brand-bdx);
+}
+.eyebrow {
+  color: var(--brand-gold);
+}
+.welcome-row h1,
+.section-heading h2,
+.modal h2,
+.stat-value {
+  color: var(--brand-bdx);
+}
+
+/* ---------- Cards, icons, accents ---------- */
+.stat-icon,
+.help-icon,
+.tip-icon,
+.overview-note-icon {
+  background: rgba(176, 141, 87, 0.16);
+  color: var(--brand-bdx);
+}
+.stat-card:hover,
+.client-card:hover {
+  border-color: rgba(176, 141, 87, 0.4);
+  box-shadow: 0 18px 42px rgba(51, 10, 10, 0.08);
+}
+.event-card:hover {
+  box-shadow: 0 16px 34px rgba(51, 10, 10, 0.08);
+}
+.event-actions button,
+.setup-link,
+.setup-count,
+.help-card button,
+.back-link {
+  color: var(--brand-bdx);
+}
+.setup-track i {
+  background: var(--brand-gold);
+}
+.modal-backdrop {
+  background: rgba(26, 6, 6, 0.48);
+}
+.toast {
+  background: var(--brand-bdx);
+  color: var(--brand-cream);
+}

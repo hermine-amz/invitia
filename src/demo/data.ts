@@ -52,6 +52,8 @@ export const EVENT = {
   shortDate: '17 AVRIL 2027',
   welcome: '10h30',
   start: '11h00',
+  // Ceremony start as an instant (11h00 in Cotonou, UTC+1), for the countdown.
+  startsAt: '2027-04-17T10:00:00Z',
   city: 'Cotonou',
   venue: 'Golden Tulip Le Diplomate',
   address: 'Boulevard de la Marina, Cotonou, Bénin',
@@ -123,6 +125,7 @@ export function eventInfo(event?: EventSource | null): EventInfo {
     shortDate,
     welcome,
     start,
+    startsAt: valid ? valid.toISOString() : '',
     city,
     venue,
     address,

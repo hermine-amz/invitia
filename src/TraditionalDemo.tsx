@@ -28,6 +28,7 @@ import {
   STORY_CHAPTERS,
 } from './demo/data'
 import { BotanicalCorner, BotanicalSprig } from './demo/BotanicalMotif'
+import { Countdown } from './demo/Countdown'
 import { CinematicVideo, type CinematicVideoHandle } from './demo/CinematicVideo'
 import { EnvelopeIntro } from './demo/EnvelopeIntro'
 import { Envelope3D } from './demo/Envelope3D'
@@ -914,6 +915,11 @@ export default function TraditionalDemo({ event, onRSVP, rsvpError = '', gifts }
                 Rendez-vous le {EVENT.dateLabel.toLowerCase()} à {EVENT.city}, pour une journée d’honneur,
                 de bénédictions et de joie.
               </p>
+            </div>
+
+            {/* Compte à rebours jusqu'à la cérémonie */}
+            <div className="inv-reveal">
+              <Countdown startsAt={EVENT.startsAt} couple="Priscy & Jux" />
             </div>
 
             {/* Ruban architectural unifié (Date / Lieu / Familles) */}
