@@ -72,7 +72,7 @@ const COMPARE = [
 ]
 
 const FEATURES = [
-  { icon: Gift, title: 'Cadeaux Mobile Money', text: 'MTN, Moov ou Celtiis : vos proches vous gâtent en quelques secondes, même à l’autre bout du monde.' },
+  { icon: Gift, title: 'Cadeaux Mobile Money', text: 'MTN, Moov, Celtiis, Wave, Orange Money… : vos proches vous gâtent en quelques secondes, même à l’autre bout du monde.' },
   { icon: CalendarCheck, title: 'Confirmations en direct', text: 'Vos invités répondent en un geste. Vous voyez qui vient, combien ils sont et leurs mots doux.' },
   { icon: MapPin, title: 'Lieu & itinéraire', text: 'Carte intégrée, lien Google Maps et ajout au calendrier : plus personne ne se perd.' },
   { icon: Users, title: 'Dress code illustré', text: 'Tenues, couleurs et pagnes expliqués avec de vraies photos pour chaque invité.' },
@@ -124,8 +124,7 @@ const FAQ = [
   { q: 'Qu’est-ce que l’album souvenir ?', a: 'Une option : après la fête, vous nous envoyez vos plus belles photos et nous les ajoutons à votre page, pour que tous vos proches les revoient.' },
 ]
 
-export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
-  // No public client space: only the signed-in owner gets a shortcut to the dashboard.
+export default function Landing() {
   const [scrolled, setScrolled] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   // Light connections (data saver) get the poster instead of the moving portrait.
@@ -159,11 +158,6 @@ export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
           <a href="#partenaires">Partenaires</a>
         </nav>
         <div className="lp-nav-actions">
-          {signedIn && (
-            <Link to="/dashboard" className="lp-nav-login">
-              Mon espace
-            </Link>
-          )}
           <a href={waLink()} target="_blank" rel="noreferrer" className="lp-btn lp-btn-small">
             Commander
           </a>
@@ -299,17 +293,32 @@ export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
               chez vous, Invitia n’encaisse rien.
             </p>
           </div>
-          <div className="lp-gift-ops" aria-label="Opérateurs acceptés">
-            {[
-              ['mtn', 'MTN MoMo'],
-              ['moov', 'Moov Money'],
-              ['celtiis', 'Celtiis Cash'],
-            ].map(([id, label]) => (
-              <figure key={id}>
-                <img src={`/operators/${id}.webp`} alt="" loading="lazy" />
-                <figcaption>{label}</figcaption>
-              </figure>
-            ))}
+          <div>
+            <div className="lp-gift-ops" aria-label="Exemples de moyens de paiement acceptés">
+              {[
+                ['mtn', 'MTN MoMo'],
+                ['moov', 'Moov Money'],
+                ['celtiis', 'Celtiis Cash'],
+                ['wave', 'Wave'],
+                ['orange-money', 'Orange Money'],
+              ].map(([id, label]) => (
+                <figure key={id}>
+                  <img src={`/operators/${id}.webp`} alt="" loading="lazy" />
+                  <figcaption>{label}</figcaption>
+                </figure>
+              ))}
+            </div>
+            <p className="lp-gift-more">
+              Votre moyen de paiement n’est pas dans la liste ?{' '}
+              <a
+                href={waLink('Bonjour Invitia ✨ J’aimerais recevoir les cadeaux de mon événement avec un autre moyen de paiement.')}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Demandez-nous
+              </a>
+              , nous le configurons pour vous.
+            </p>
           </div>
         </div>
       </section>
@@ -499,7 +508,6 @@ export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
         <p>Invitations digitales pour mariages, dots et célébrations · Afrique de l’Ouest &amp; diaspora</p>
         <div>
           <a href="#partenaires">Partenaires</a>
-          {signedIn && <Link to="/dashboard">Mon espace</Link>}
           <span>© {new Date().getFullYear()} Invitia</span>
         </div>
       </footer>

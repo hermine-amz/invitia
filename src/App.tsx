@@ -82,7 +82,7 @@ function App() {
     {/* Couple's private, read-only RSVP follow-up (secret link created in the dashboard) */}
     <Route path="/suivi/:token" element={<Suspense fallback={null}><CouplePage /></Suspense>} />
     {/* Public site */}
-    <Route path="/" element={<Suspense fallback={null}><Landing signedIn={Boolean(session)} /></Suspense>} />
+    <Route path="/" element={<Suspense fallback={null}><Landing /></Suspense>} />
     {/* Authentication: a signed-in user goes straight back to where they were heading */}
     <Route path="/login" element={session ? <Navigate to={afterLogin(location)} replace /> : <LoginPage />} />
     <Route path="/reset-password" element={session ? <PasswordResetPage /> : <Navigate to="/login" replace />} />

@@ -663,8 +663,27 @@
 }
 .lp-gift-ops {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 12px;
+}
+.lp-gift-ops figure {
+  grid-column: span 2;
+}
+/* 5 logos: 3 on the first row, 2 centred on the second */
+.lp-gift-ops figure:nth-child(4) {
+  grid-column: 2 / span 2;
+}
+.lp-gift-more {
+  margin: 16px 0 0 !important;
+  font-size: 15px !important;
+  text-align: center;
+  color: rgba(249, 244, 235, 0.78);
+}
+.lp-gift-more a {
+  color: var(--gold-soft);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .lp-gift-ops figure {
   margin: 0;
