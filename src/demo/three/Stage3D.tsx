@@ -93,8 +93,8 @@ export default function Stage3D({ tier, flags, onReady, onLost }: Stage3DProps) 
       dpr={[1, dpr]}
       shadows={tier === 'high' ? 'soft' : false}
       gl={{
-        // Paper edges alias badly without MSAA; the low tier's lower pixel ratio pays for it.
-        antialias: true,
+        // MSAA is expensive on phone GPUs (Android especially); desktops keep it.
+        antialias: tier === 'high',
         alpha: true,
         powerPreference: 'high-performance',
         stencil: false,

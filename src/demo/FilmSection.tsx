@@ -10,6 +10,9 @@ import { COUPLE_VIDEO, COUPLE_VIDEO_POSTER, FILM_CAPTIONS } from './data'
 import { ScrollTrigger, gsap, useGSAP } from './gsap'
 import { music } from './music'
 
+/** Media query that always matches: the full choreography runs for every guest. */
+const ALWAYS = '(min-width: 0px)'
+
 export interface FilmSectionHandle {
   /** Scroll to the film and play it from the start (user gesture, so sound may follow). */
   playFromStart: () => void
@@ -42,7 +45,7 @@ export const FilmSection = forwardRef<FilmSectionHandle>(function FilmSection(_p
       })
 
       const mm = gsap.matchMedia()
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
+      mm.add(ALWAYS, () => {
         // Cinematic letterbox bars close in as the section takes the screen.
         gsap.fromTo(
           '.inv-film-bar',

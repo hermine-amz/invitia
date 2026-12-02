@@ -578,14 +578,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .gift-details,
-  .gift-confirm,
-  .gift-copy.is-copied {
-    animation: none;
-  }
-}
-
 /* ---------- Floating « Offrir un cadeau » button (generic invitation) ---------- */
 .gift-fab {
   position: fixed;

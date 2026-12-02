@@ -41,6 +41,9 @@ import { MusicToggle } from './demo/MusicToggle'
 import { ScrollTrigger, SplitText, gsap, useGSAP } from './demo/gsap'
 import './traditional-demo.css'
 
+/** Media query that always matches: the full choreography runs for every guest. */
+const ALWAYS = '(min-width: 0px)'
+
 // three.js, R3F and drei live in their own chunk, fetched only on devices that get 3D.
 const Stage3D = lazy(() => import('./demo/three/Stage3D'))
 
@@ -48,6 +51,8 @@ type StageStatus = 'loading' | 'ready' | 'failed'
 
 /** How long the 3D envelope may take to be ready before the CSS envelope takes over. */
 const STAGE_TIMEOUT_MS = 6000
+
+const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
 
 /** Scroll velocity fades out when the guest stops scrolling. */
 function decayVelocity() {
@@ -179,7 +184,7 @@ export default function TraditionalDemo() {
       // drifting amber leaves gather into a vine around it.
       mm.add(
         {
-          motion: '(prefers-reduced-motion: no-preference)',
+          motion: ALWAYS,
           mobile: '(max-width: 899px)',
         },
         (context) => {
@@ -285,7 +290,7 @@ export default function TraditionalDemo() {
         onLeaveBack: () => gsap.to(director.closing, { appear: 0, duration: 0.8 }),
       })
 
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
+      mm.add(ALWAYS, () => {
         // Gentle parallax on portrait frames.
         gsap.utils.toArray<HTMLElement>('[data-parallax]').forEach((el) => {
           const amp = gsap.utils.clamp(-42, 42, Number(el.dataset.parallax || 0.1) * 380)
@@ -421,7 +426,7 @@ export default function TraditionalDemo() {
       if (!heroRevealed) return
       const mm = gsap.matchMedia()
       const via3D = envelopeModeRef.current === '3d'
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
+      mm.add(ALWAYS, () => {
         const split = SplitText.create('.inv-hero-name', { type: 'chars', mask: 'chars' })
         const tl = gsap.timeline({
           delay: envelopeDone ? 0.15 : via3D ? 2.55 : 1.1,
@@ -505,7 +510,7 @@ export default function TraditionalDemo() {
 
   return (
     <div
-      className={`inv-demo ${use3D && stageStatus === 'ready' ? 'has-3d' : ''}`}
+      className={`inv-demo ${use3D && stageStatus === 'ready' ? 'has-3d' : ''} ${isAndroid ? 'is-android' : ''}`}
       ref={rootRef}
     >
       <div className="inv-paper-grain" aria-hidden="true" />

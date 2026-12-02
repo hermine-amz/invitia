@@ -2862,22 +2862,6 @@
   .lb-next { right: 4px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .inv-demo *,
-  .inv-demo *::before,
-  .inv-demo *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
-  .inv-reveal {
-    opacity: 1 !important;
-    transform: none !important;
-  }
-}
-
 /* ==========================================================================
    LE FILM — dedicated full-screen film sequence
    ========================================================================== */
@@ -3437,13 +3421,6 @@
   opacity: 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .env3d-glow,
-  .env3d-seal-hit.is-ready .env3d-ring-track {
-    animation: none;
-  }
-}
-
 @media (max-width: 520px) {
   .env3d-eyebrow {
     max-width: 300px;
@@ -3675,17 +3652,6 @@
 
   .inv-music-text {
     display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .inv-music-toggle,
-  .inv-music-toggle.is-playing .inv-music-bars i {
-    animation: none;
-  }
-
-  .inv-music-toggle.is-playing .inv-music-bars i {
-    height: 10px;
   }
 }
 
@@ -3943,4 +3909,33 @@
     font-size: 14px;
     line-height: 1.6;
   }
+}
+
+/* ==========================================================================
+   Performance on phones
+   - The paper grain is a full-screen fixed layer with mix-blend-mode: it forces the
+     whole page to be re-composited on every scroll frame. Off on touch screens.
+   - Android GPUs struggle with live backdrop blur on large surfaces: the frosted glass
+     becomes a slightly more opaque tint there (same look, no per-frame blur).
+   ========================================================================== */
+@media (pointer: coarse) {
+  .inv-paper-grain {
+    display: none;
+  }
+}
+
+.inv-demo.is-android *,
+.inv-demo.is-android *::before,
+.inv-demo.is-android *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.inv-demo.is-android .inv-nav.is-scrolled,
+.inv-demo.is-android .inv-music-toggle {
+  background-color: rgba(250, 244, 236, 0.96);
+}
+
+.inv-demo.is-android .inv-music-toggle {
+  background-color: rgba(45, 26, 16, 0.9);
 }

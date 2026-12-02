@@ -4,7 +4,7 @@ import { gsap } from './gsap'
 export type VideoState = 'idle' | 'playing' | 'paused' | 'ended' | 'blocked' | 'error'
 
 export interface CinematicVideoHandle {
-  /** User-initiated play: also bypasses the reduced-motion / data-saver autoplay policy. */
+  /** User-initiated play: also bypasses the data-saver autoplay policy. */
   play: () => void
   /** User-initiated pause: sticks until `play()` is called again. */
   pause: () => void
@@ -41,11 +41,9 @@ type FrameCallbackVideo = HTMLVideoElement & {
   cancelVideoFrameCallback?: (handle: number) => void
 }
 
-/** Reduced motion or a data-saving connection: show the poster, never autoplay. */
+/** Data-saving connection: show the poster, never autoplay. (The OS "reduce motion"
+ *  setting is deliberately not honoured: the films are part of the invitation.) */
 export function getPlaybackPolicy() {
-  const reducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const connection =
     typeof navigator !== 'undefined'
       ? (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
@@ -54,7 +52,7 @@ export function getPlaybackPolicy() {
   const liteData = Boolean(
     connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? ''),
   )
-  return { reducedMotion, liteData, autoplayAllowed: !reducedMotion && !liteData }
+  return { liteData, autoplayAllowed: !liteData }
 }
 
 // Only one couple video plays at a time across the page.

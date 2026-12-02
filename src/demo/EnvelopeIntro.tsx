@@ -31,14 +31,8 @@ export function EnvelopeIntro({ isOpen, onComplete, onStartOpen }: EnvelopeIntro
   const triggerOpen = () => {
     if (phase !== 'sealed') return
 
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     onStartOpen()
 
-    if (prefersReduced) {
-      setPhase('done')
-      onComplete()
-      return
-    }
 
     setPhase('unsealing')
     const t1 = window.setTimeout(() => setPhase('rising'), 420)

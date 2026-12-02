@@ -1,7 +1,8 @@
 /**
  * Decides how much 3D a device gets.
- *  - 'none': no WebGL, software rendering, reduced motion or data saver → the CSS/GSAP
- *            experience (fully featured, just flat).
+ *  - 'none': no WebGL, software rendering or data saver → the CSS/GSAP experience
+ *            (fully featured, just flat). The OS "reduce motion" setting is deliberately
+ *            not honoured: every guest gets the full invitation.
  *  - 'low' : phones and modest machines → fewer elements, no shadows, lower pixel ratio.
  *  - 'high': capable devices → full scenes, soft shadows, antialiasing.
  *
@@ -39,8 +40,6 @@ export function detectTier(): Tier {
   if (override === 'off') return 'none'
   if (override === 'low' || override === 'high') return webglInfo().ok ? override : 'none'
 
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'none'
-
   const nav = navigator as Navigator & {
     deviceMemory?: number
     connection?: { saveData?: boolean; effectiveType?: string }
@@ -54,7 +53,9 @@ export function detectTier(): Tier {
   const cores = nav.hardwareConcurrency ?? 4
   const coarse = window.matchMedia('(pointer: coarse)').matches
 
-  if (memory <= 2 || cores <= 2) return 'low'
-  if (coarse) return memory >= 6 && cores >= 6 ? 'high' : 'low'
+  // Phones and tablets (Android especially) always get the light tier: fewer elements,
+  // no shadows, no MSAA. Their GPUs share memory with the video decoders.
+  const android = /Android/i.test(navigator.userAgent)
+  if (memory <= 2 || cores <= 2 || coarse || android) return 'low'
   return 'high'
 }
