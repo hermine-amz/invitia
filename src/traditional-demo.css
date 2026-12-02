@@ -2507,6 +2507,33 @@
   color: #d9b58f;
 }
 
+/* Discreet, clickable Invitia credit at the very bottom */
+.inv-credit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+  background: #2c1810;
+  color: rgba(243, 228, 212, 0.6);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: color 0.25s ease;
+}
+.inv-credit img {
+  height: 13px;
+  width: auto;
+  opacity: 0.75;
+  transition: opacity 0.25s ease;
+}
+.inv-credit:hover {
+  color: #f3e4d4;
+}
+.inv-credit:hover img {
+  opacity: 1;
+}
+
 /* ==========================================================================
    LIGHTBOX PLEIN ÉCRAN & MODALE CADEAUX
    ========================================================================== */

@@ -692,10 +692,10 @@
 
 /* Why Invitia */
 .lp-why {
-  max-width: 1180px;
+  max-width: 880px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: clamp(18px, 2.5vw, 30px);
 }
 .lp-why article {
@@ -986,9 +986,7 @@
   .lp-compare {
     max-width: 560px;
   }
-  .lp-why {
-    grid-template-columns: 1fr 1fr;
-  }
+
   .lp-hero-inner,
   .lp-showcase-inner {
     grid-template-columns: 1fr;

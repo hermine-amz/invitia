@@ -9,7 +9,6 @@ import {
   Gift,
   Handshake,
   Images,
-  Link2,
   MapPin,
   MessageCircle,
   Music2,
@@ -23,7 +22,7 @@ import {
 import './landing.css'
 
 /** Invitia's own WhatsApp line for orders (international format, digits only). */
-const INVITIA_WHATSAPP = '2290197178105'
+const INVITIA_WHATSAPP = '2290191566846'
 const ORDER_MESSAGE = 'Bonjour Invitia ✨ Je souhaite commander une invitation digitale pour mon événement.'
 const PARTNER_MESSAGE =
   'Bonjour Invitia ✨ Je travaille avec des familles (salle, traiteur, photo, déco, beauté, couture…) et j’aimerais devenir partenaire.'
@@ -88,19 +87,9 @@ const WHY = [
     text: 'Chaque confirmation est enregistrée. Les mariés reçoivent un lien privé pour suivre la liste, sans mot de passe.',
   },
   {
-    icon: Gift,
-    title: 'Cadeaux pensés pour le Bénin',
-    text: 'Numéros MTN, Moov et Celtiis à copier en un geste, puis un message de confirmation tout prêt sur WhatsApp.',
-  },
-  {
     icon: Sparkles,
     title: 'Une expérience, pas un modèle',
     text: 'Enveloppe à ouvrir, musique, film, animations : une invitation qu’on a envie de montrer, pas une page générique.',
-  },
-  {
-    icon: Link2,
-    title: 'Rien à acheter, rien à gérer',
-    text: 'Pas de nom de domaine, pas d’hébergement, pas d’application : un lien prêt à partager, et c’est tout.',
   },
 ]
 
@@ -136,7 +125,7 @@ const FAQ = [
 ]
 
 export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
-  const space = signedIn ? { to: '/dashboard', label: 'Mon espace' } : { to: '/login', label: 'Espace client' }
+  // No public client space: only the signed-in owner gets a shortcut to the dashboard.
   const [scrolled, setScrolled] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   // Light connections (data saver) get the poster instead of the moving portrait.
@@ -170,7 +159,11 @@ export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
           <a href="#partenaires">Partenaires</a>
         </nav>
         <div className="lp-nav-actions">
-          <Link to={space.to} className="lp-nav-login">{space.label}</Link>
+          {signedIn && (
+            <Link to="/dashboard" className="lp-nav-login">
+              Mon espace
+            </Link>
+          )}
           <a href={waLink()} target="_blank" rel="noreferrer" className="lp-btn lp-btn-small">
             Commander
           </a>
@@ -252,7 +245,7 @@ export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
               <Gift size={15} />
               <div>
                 <strong>Cadeau reçu</strong>
-                <span>Tonton Paul, depuis Paris</span>
+                <span>Tonton Paul, depuis le Sénégal</span>
               </div>
             </div>
           </div>
@@ -503,10 +496,10 @@ export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
 
       <footer className="lp-footer">
         <img src="/brand/invitia-bordeaux.svg" alt="invitia" />
-        <p>Invitations digitales pour mariages, dots et célébrations · Cotonou, Bénin</p>
+        <p>Invitations digitales pour mariages, dots et célébrations · Afrique de l’Ouest &amp; diaspora</p>
         <div>
           <a href="#partenaires">Partenaires</a>
-          <Link to={space.to}>{space.label}</Link>
+          {signedIn && <Link to="/dashboard">Mon espace</Link>}
           <span>© {new Date().getFullYear()} Invitia</span>
         </div>
       </footer>

@@ -1350,6 +1350,10 @@ export default function TraditionalDemo({ event, onRSVP, rsvpError = '', gifts }
         <p>Avec tout notre amour, et la bénédiction de nos deux familles.</p>
         <span>PRISCY &amp; JUX · UNION TRADITIONNELLE</span>
       </footer>
+      <a className="inv-credit" href="/" aria-label="Invitation créée avec Invitia — découvrir Invitia">
+        <span>Invitation créée avec</span>
+        <img src="/brand/invitia-creme.svg" alt="invitia" />
+      </a>
 
       {/* LIGHTBOX PLEIN ÉCRAN */}
       <LightboxModal
