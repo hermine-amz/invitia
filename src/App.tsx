@@ -6,8 +6,10 @@ import { isSupabaseConfigured, supabase } from './lib/supabase'
 import ClientsPage from './ClientsPage'
 import TraditionalDemo from './TraditionalDemo'
 const Landing = lazy(() => import('./landing/Landing'))
+const CouplePage = lazy(() => import('./couple/CouplePage'))
 import { GiftSection } from './gifts/GiftSection'
 import { GiftSettingsCard } from './gifts/GiftSettingsCard'
+import { CoupleShareCard } from './couple/CoupleShareCard'
 import { fetchPublicGiftConfig } from './gifts/api'
 import type { GiftConfig } from './gifts/gifts'
 
@@ -60,6 +62,8 @@ function App() {
   return <Routes>
     <Route path="/demo/priscy-jux" element={<TraditionalDemo />} />
     <Route path="/i/:slug" element={<InvitationPage />} />
+    {/* Couple's private, read-only RSVP follow-up (secret link created in the dashboard) */}
+    <Route path="/suivi/:token" element={<Suspense fallback={null}><CouplePage /></Suspense>} />
     {/* Public site */}
     <Route path="/" element={<Suspense fallback={null}><Landing signedIn={Boolean(session)} /></Suspense>} />
     {/* Authentication: a signed-in user goes straight back to where they were heading */}
@@ -364,6 +368,7 @@ function EventDetailPage({ session }: { session: Session }) {
       <div className="event-detail-stats"><div><strong>{date ? date.toLocaleDateString('fr-FR',{dateStyle:'long'}) : 'À définir'}</strong><span>Date de l’événement</span></div><div><strong>{event.venue_name || 'À définir'}</strong><span>Lieu</span></div><div><strong>{guests.length}</strong><span>Réponses RSVP</span></div><div><strong>{attendanceCount('yes')}</strong><span>Présences confirmées</span></div></div>
       <div className="event-detail-columns"><section className="client-detail-card"><div className="section-heading"><div><h2>Informations de l’événement</h2><p>Détails enregistrés pour cette invitation</p></div></div><dl className="event-facts"><div><dt>Date et heure</dt><dd>{date ? date.toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short'}) : 'Non renseignée'}</dd></div><div><dt>Lieu</dt><dd>{event.venue_name || 'Non renseigné'}</dd></div><div><dt>Adresse</dt><dd>{event.venue_address || 'Non renseignée'}</dd></div><div><dt>Hôtes</dt><dd>{event.hosts || 'Non renseignés'}</dd></div><div><dt>Lien public</dt><dd>/i/{event.slug}</dd></div></dl></section>
       <section className="client-detail-card"><div className="section-heading"><div><h2>Commande et client</h2><p>Suivi commercial associé</p></div></div>{client ? <div className="event-related-client"><strong>{client.full_name}</strong><span>{client.phone || client.email || 'Coordonnées non renseignées'}</span><button className="secondary-button" onClick={() => navigate('/dashboard/clients/'+client.id)}>Ouvrir le dossier client</button></div> : <p className="muted">Aucun client associé.</p>}{order && <div className="event-related-order"><strong>{order.title}</strong><span>Statut : {order.status} · Budget : {order.budget ?? '—'} FCFA · Payé : {order.amount_paid ?? 0} FCFA</span><p>{order.description || ''}</p></div>}</section></div>
+      <CoupleShareCard eventId={event.id} couple={event.hosts || event.title} />
       <GiftSettingsCard eventId={event.id} published={event.status === 'published'} />
       <section className="client-detail-card event-rsvp-section"><div className="section-heading"><div><h2>Invités et réponses RSVP</h2><p>Liste des réponses reçues pour cet événement</p></div><span className="client-count">{guests.length} réponse(s)</span></div>{guests.length===0?<p className="muted">Aucune réponse pour le moment.</p>:<div className="event-rsvp-list">{guests.map(g=><article key={g.id}><div><strong>{g.full_name}</strong><small>{g.email || g.phone || 'Coordonnées non communiquées'} · {g.party_size || 1} personne(s)</small>{g.message&&<p>{g.message}</p>}</div><span className={'pill '+(g.attendance==='yes'?'pill-live':'pill-draft')}>{g.attendance==='yes'?'Présent(e)':g.attendance==='no'?'Absent(e)':'À confirmer'}</span></article>)}</div>}</section>
     </div></main>
