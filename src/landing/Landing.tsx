@@ -64,7 +64,8 @@ const FAQ = [
   { q: 'Les cadeaux passent-ils par Invitia ?', a: 'Jamais. Vos invités envoient directement sur votre numéro Mobile Money ; Invitia n’encaisse rien.' },
 ]
 
-export default function Landing() {
+export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
+  const space = signedIn ? { to: '/dashboard', label: 'Mon espace' } : { to: '/login', label: 'Espace client' }
   const [scrolled, setScrolled] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
 
@@ -93,7 +94,7 @@ export default function Landing() {
           <a href="#faq">Questions</a>
         </nav>
         <div className="lp-nav-actions">
-          <Link to="/login" className="lp-nav-login">Espace client</Link>
+          <Link to={space.to} className="lp-nav-login">{space.label}</Link>
           <a href={orderLink()} target="_blank" rel="noreferrer" className="lp-btn lp-btn-small">
             Commander
           </a>
@@ -291,7 +292,7 @@ export default function Landing() {
         <img src="/brand/invitia-bordeaux.svg" alt="invitia" />
         <p>Invitations digitales pour mariages, dots et célébrations · Cotonou, Bénin</p>
         <div>
-          <Link to="/login">Espace client</Link>
+          <Link to={space.to}>{space.label}</Link>
           <span>© {new Date().getFullYear()} Invitia</span>
         </div>
       </footer>
