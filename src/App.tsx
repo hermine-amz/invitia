@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import ClientsPage from './ClientsPage'
 import TraditionalDemo from './TraditionalDemo'
+const Landing = lazy(() => import('./landing/Landing'))
 import { GiftSection } from './gifts/GiftSection'
 import { GiftSettingsCard } from './gifts/GiftSettingsCard'
 import { fetchPublicGiftConfig } from './gifts/api'
@@ -39,6 +40,7 @@ function App() {
   return <Routes>
     <Route path="/demo/priscy-jux" element={<TraditionalDemo />} />
     <Route path="/i/:slug" element={<InvitationPage />} />
+    <Route path="/" element={session ? <Dashboard session={session} /> : <Suspense fallback={null}><Landing /></Suspense>} />
     <Route path="/login" element={session ? <Navigate to="/" replace /> : <LoginPage />} />
     <Route path="/reset-password" element={session ? <PasswordResetPage /> : <Navigate to="/login" replace />} />
     <Route path="/clients/:clientId" element={session ? <ClientsPage session={session} /> : <Navigate to="/login" replace />} />
